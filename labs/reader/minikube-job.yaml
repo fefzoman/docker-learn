@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: verify-batch
+spec:
+  activeDeadlineSeconds: 45
+  backoffLimit: 0
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: verifier
+          image: docker-learn-placeholder
+          imagePullPolicy: Never
+          env:
+            - name: HOST
+              value: reader.default.svc.cluster.local.
+            - name: RES_OPTIONS
+              value: "attempts:1 timeout:1"
+          command: ["sh", "-ec"]
+          args:
+            - |
+              timeout 25s sh -c 'until python -c "import os, socket; socket.getaddrinfo(os.environ[\"HOST\"], 8080)" 2>/dev/null; do sleep 1; done' ||
+                { echo "Service DNS did not become reachable" >&2; exit 2; }
+              exec python src/verify.py
+          resources:
+            limits: {cpu: 250m, memory: 64Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

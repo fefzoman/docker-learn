@@ -1,0 +1,25 @@
+name: Verify course and offline candidate
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make verify
+      - run: bash labs/reader/handoff.sh pack "$RUNNER_TEMP/candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader-candidate
+          path: ${{ runner.temp }}/candidate
+  consume:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: reader-candidate
+          path: ${{ runner.temp }}/candidate
+      - run: bash labs/reader/handoff.sh check "$RUNNER_TEMP/candidate"

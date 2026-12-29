@@ -1,0 +1,39 @@
+<p>If replacing the reader loses its report, which owner should keep the bytes? The writable layer belongs to a disposable container. A <strong>named volume</strong> is engine-managed storage with its own lifetime and can outlive that container. A <strong>bind mount</strong> exposes an explicit path on the daemon host; paths from a remote client are not automatically there. A <strong>tmpfs</strong> is a memory-backed mount for scratch data, lost when unmounted (memory accounting and swap policy are separate). Mounting any of these at a path obscures the lower filesystem at that point. A new empty named volume can receive the image directory’s contents on first use; an empty bind mount or tmpfs does not perform that copy-up.</p>
+<p>Our writer owns <code>/reports</code>; the reader mounts the same volume read-only. The writer stores the candidate in a temporary file on the <em>same</em> mounted filesystem, flushes it, and asks the C checker to validate that staged file. Only then does <code>replace</code> atomically switch the directory entry. A reader that already opened the old inode can finish reading the old version; a reader that opens after the switch gets the new version. If duplicate 102 fails validation, the directory entry never changes. Atomic visibility is not a crash-durability guarantee: power-loss durability may require a directory sync and storage guarantees. A last-writer-wins rename is also not coordination between competing producers.</p>
+<figure id="DK10-diagram" data-object="topology" data-source="atomic-readers">
+<strong>Two readers can finish with different complete versions</strong>
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Open file and atomic pathname switch">
+<svg class="obj-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 236" role="img" aria-labelledby="d10-title d10-desc">
+<title id="d10-title">Open files across an atomic pathname switch</title><desc id="d10-desc">Before the switch, reader A opens batch.txt and holds the old inode. After validation the pathname switches to the new inode. Reader B opens the new inode; reader A still holds the old one.</desc>
+<defs><marker id="d10-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<text x="15" y="22">Before replace</text><text x="383" y="22">After replace</text>
+<rect x="15" y="37" width="117" height="39" rx="5"/><text x="30" y="62">batch.txt</text>
+<rect x="192" y="37" width="104" height="39" rx="5"/><text x="205" y="62">Old inode</text>
+<path d="M132 57 H189" marker-end="url(#d10-arrow)"/>
+<rect x="15" y="128" width="117" height="39" rx="5"/><text x="30" y="153">Reader A</text>
+<path d="M132 148 H245 V79" marker-end="url(#d10-arrow)"/><text x="144" y="137">open FD</text>
+<rect x="383" y="37" width="117" height="39" rx="5"/><text x="398" y="62">batch.txt</text>
+<rect x="549" y="37" width="104" height="39" rx="5"/><text x="560" y="62">New inode</text>
+<path d="M500 57 H546" marker-end="url(#d10-arrow)"/>
+<rect x="383" y="128" width="117" height="39" rx="5"/><text x="399" y="153">Reader B</text>
+<path d="M500 148 H603 V79" marker-end="url(#d10-arrow)"/><text x="510" y="137">open FD</text>
+<rect x="383" y="184" width="117" height="39" rx="5"/><text x="399" y="209">Reader A</text>
+<rect x="549" y="184" width="104" height="39" rx="5"/><text x="560" y="209">Old inode</text>
+<path d="M500 203 H546" marker-end="url(#d10-arrow)"/><text x="510" y="195">FD</text>
+<path d="M335 22 V225" stroke-dasharray="3 6"/>
+</svg></div>
+<figcaption>FD means file descriptor: an open handle to a file, not a fresh pathname lookup. The old inode can remain readable through A’s handle even after <code>batch.txt</code> names the new inode.</figcaption>
+</figure>
+<h3 id="@ID@-lab">Experiment · Obscure, publish and recreate</h3>
+<p>Ten minutes from the root, Docker/Compose, local or Desktop-shared temporary directory and BusyBox. Predict which <code>/usr/bin/env</code> lookup will fail. Then use the same runner as the integrated project and focus on the publication phase.</p>
+<pre tabindex="0"><code>(
+ p=$(mktemp -d); trap 'rmdir "$p"' EXIT
+ docker run --rm --network none busybox:1.37 test -r /usr/bin/env
+ docker run --rm --network none --mount "type=bind,src=$p,dst=/usr/bin,readonly" busybox:1.37 /usr/bin/env true
+ docker run --rm --network none --tmpfs /usr/bin busybox:1.37 ls -A /usr/bin
+ docker run --rm --network none busybox:1.37 test -r /usr/bin/env
+)
+bash labs/reader/run.sh</code></pre>
+<p>The bind case should give no such file, tmpfs is empty, and the mount-free recovery passes. A Desktop file-sharing error is a setup issue, not the predicted lookup failure. In the runner observe publisher <code>complete</code>, a verified volume-backed reader, duplicate rejection, recreation, then another verified reader. If the final verifier returns 1, atomic publication did not protect the visible pathname. Cleanup deletes only the unique project volume and objects. See <a href="https://docs.docker.com/engine/storage/volumes/">volume initialization and lifecycle</a>.</p>
+<details class="answer" data-object="disclosure" data-source="storage-transfer"><summary>Transfer: publisher stages on tmpfs then renames to a volume. What breaks?</summary><p>Rename cannot atomically move a directory entry across filesystems; it can fail with EXDEV. A copy over the live path can expose partial bytes. Stage in the destination directory, validate, then rename.</p></details>
+<p><strong>Evidence:</strong> obscured path, good/duplicate/recovered deployment, same volume name across reader recreation. Next <a href="#DK11">explain why only one actor can write</a>.</p>

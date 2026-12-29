@@ -1,0 +1,30 @@
+<p>Why does a tiny source edit make one build repeat expensive work while another stays warm? <strong>BuildKit</strong> resolves the Dockerfile into a graph of operations. A result is reusable when its instruction and relevant inputs match an existing result. A change to an early COPY changes the input view for dependent RUNs; unrelated stages can remain reusable. For COPY the file content and relevant metadata matter, not modification time alone. A mutable <strong>cache mount</strong> can keep downloaded packages between otherwise invalidated steps; it is not the same as a cached result and must not be required for correctness.</p>
+<p>Imagine a dependency installation costing 40 seconds and a source compile costing 4. With all source copied first, a source-byte change causes both to run (44 seconds of work). With only dependency manifests ahead of install, the 40-second result remains eligible and only the dependent source work reruns. An unchanged source does not ensure freshness: a cached RUN that downloaded “latest” earlier can still be reused. Put narrowly scoped inputs first and change pinned inputs deliberately. <code>.dockerignore</code> prevents irrelevant client files becoming context inputs; it is not a license to put credentials into the watched directory, ARG, ENV or layer history. Use ephemeral secret mounts for build-time credentials; a build command must not copy the secret into output. See <a href="https://docs.docker.com/build/cache/invalidation/">cache invalidation rules</a>.</p>
+<h3 id="@ID@-lab">Experiment · Invalidate source, not its dependency</h3>
+<p>Seven minutes, repository root, BuildKit and cached BusyBox. Only synthetic inputs go in the temporary context. A counter in a cache mount is a demonstration of retained state, not a build artifact; cache may be empty or evicted. This context has a unique cache name and the scratch files are removed. No global cache cleanup.</p>
+<pre tabindex="0"><code>(
+ p=$(mktemp -d); trap 'rm -rf "$p"' EXIT
+ printf '%s\n' one &gt;"$p/deps"
+ printf '%s\n' initial &gt;"$p/src"
+ printf '%s\n' ignored &gt;"$p/excluded"
+ printf '%s\n' excluded &gt;"$p/.dockerignore"
+ cat &gt;"$p/Dockerfile" &lt;&lt;DOCKER
+FROM busybox:1.37
+WORKDIR /work
+COPY deps .
+RUN cat deps
+COPY src .
+RUN --mount=type=cache,id=dk07-$$-$RANDOM,target=/cache \
+    sh -c 'ls /cache; touch /cache/seen; cat src'
+DOCKER
+ docker build --progress=plain "$p"
+ printf '%s\n' changed &gt;"$p/excluded"
+ docker build --progress=plain "$p"
+ printf '%s\n' changed &gt;"$p/src"
+ docker build --progress=plain "$p"
+ printf '%s\n' initial &gt;"$p/src"
+ docker build --progress=plain "$p"
+)</code></pre>
+<p>Expect an unchanged result after changing <code>excluded</code>; the controlled source change should rerun COPY src and its RUN while dependency operations say CACHED, and that RUN can see <code>seen</code> from the first execution. Restoring the original bytes makes its original result eligible again. Missing CACHED can mean cold/evicted cache; a rerun on a warm builder with identical context and bases tests that assumption. The unlabeled build cache stays in the builder.</p>
+<details class="answer" data-object="disclosure" data-source="cache-transfer"><summary>Transfer: move COPY src ahead of RUN cat deps. Why does the change affect an apparently unrelated RUN?</summary><p>The input filesystem snapshot now includes the source. The builder cannot assume an arbitrary shell command only reads the named dependency file. Move unrelated changing inputs after the step.</p></details>
+<p><strong>Evidence:</strong> earlier/later CACHED states, mount marker and restored input. Next <a href="#DK08">separate build tools from what ships</a>.</p>

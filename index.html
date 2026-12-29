@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker / Fieldnotes — A ten-minute data service</title>
+<link rel="stylesheet" href="assets/course.css">
+<script defer src="assets/course.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><a class="brand" href="#home">docker <span>/</span> fieldnotes</a><a href="#tracker">Progress</a><label id="theme-control" hidden>Theme <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
+<div class="layout">
+<aside><details id="contents" open><summary>Course contents</summary>
+<nav aria-label="Course contents"><p><a href="#home">Start here</a> · <a href="#intensive">Intensive path</a></p>
+<label id="filter-label" hidden>Filter contents <select id="week"><option value="">All weeks</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option><option value="5">Week 5</option><option value="7">Week 7</option><option value="8">Week 8</option><option value="+">Extension</option></select></label>
+<h3>I · Process and host</h3><p data-week="1"><a href="#DK01">DK01 · Hosts, VMs and containers</a> <small>W1</small></p><p data-week="1"><a href="#DK02">DK02 · Runtime architecture</a> <small>W1</small></p><p data-week="1"><a href="#DK03">DK03 · Isolation</a> <small>W1</small></p><p data-week="1"><a href="#DK04">DK04 · Container lifecycle</a> <small>W1</small></p><h3>II · Build and distribute</h3><p data-week="1"><a href="#DK05">DK05 · Images and writable layers</a> <small>W1</small></p><p data-week="1"><a href="#DK06">DK06 · Dockerfile execution</a> <small>W1</small></p><p data-week="2"><a href="#DK07">DK07 · BuildKit and cache</a> <small>W2</small></p><p data-week="2"><a href="#DK08">DK08 · Multi-stage builds</a> <small>W2</small></p><p data-week="+"><a href="#DK09">DK09 · Platform and ABI</a> <small>Extension</small></p><h3>III · State and process policy</h3><p data-week="2"><a href="#DK10">DK10 · Storage</a> <small>W2</small></p><p data-week="2"><a href="#DK11">DK11 · Identity and permissions</a> <small>W2</small></p><p data-week="3"><a href="#DK12">DK12 · PID 1 and signals</a> <small>W3</small></p><p data-week="3"><a href="#DK13">DK13 · Resource controls</a> <small>W3</small></p><h3>IV · Reach and recover</h3><p data-week="4"><a href="#DK14">DK14 · Networking</a> <small>W4</small></p><p data-week="4"><a href="#DK15">DK15 · Ports and reachability</a> <small>W4</small></p><p data-week="4"><a href="#DK16">DK16 · Compose</a> <small>W4</small></p><p data-week="4"><a href="#DK17">DK17 · Health and recovery</a> <small>W4</small></p><p data-week="5"><a href="#DK18">DK18 · Troubleshooting</a> <small>W5</small></p><h3>V · Verify and hand off</h3><p data-week="7"><a href="#DK19">DK19 · Registries and delivery</a> <small>W7</small></p><p data-week="8"><a href="#DK20">DK20 · Runtime hardening and provenance</a> <small>W8</small></p>
+</nav></details></aside>
+<main id="main" tabindex="-1">
+<section id="home"><header class="hero"><p class="eyebrow">Container engineering / SRE field course</p><h1>Operate a ten-minute<br><em>data delivery service.</em></h1>
+<p class="lede">Begin with one Linux process. Follow its filesystem, exit status and socket to a release you can verify independently.</p></header>
+<p><a class="primary" href="#DK01">Start DK01 →</a> <a id="resume" href="#DK01-lab">Resume: run DK01’s host check →</a></p>
+<p>This course assumes Bash and professional experience with data systems, not prior Docker knowledge. Read offline; run labs on a disposable Linux engine or Docker Desktop. Check the active daemon before any command that changes it. See <a href="README.md">setup and verification</a>.</p>
+<p><strong>First sitting:</strong> follow DK01 into DK04’s compiler-free lifecycle experiment, then return to DK02 and DK03 to explain what you saw. The full curriculum below otherwise runs in ID order.</p>
+</section>
+<section id="intensive"><h2>Intensive path</h2><p>One focused exercise per scheduled SRE week, not a replacement for the full dependency order. Read each lab’s prerequisites first. DK09 is a full extension with no assigned week.</p><ol><li>Week 1 · <a href="#DK04">Container lifecycle</a> → <a href="#DK04-lab">experiment</a></li><li>Week 2 · <a href="#DK07">BuildKit and cache</a> → <a href="#DK07-lab">experiment</a></li><li>Week 3 · <a href="#DK12">PID 1 and signals</a> → <a href="#DK12-lab">experiment</a></li><li>Week 4 · <a href="#DK17">Health and recovery</a> → <a href="#DK17-lab">experiment</a></li><li>Week 5 · <a href="#DK18">Troubleshooting</a> → <a href="#DK18-lab">experiment</a></li><li>Week 7 · <a href="#DK19">Registries and delivery</a> → <a href="#DK19-lab">experiment</a></li><li>Week 8 · <a href="#DK20">Runtime hardening and provenance</a> → <a href="#DK20-lab">experiment</a></li></ol></section>
+<article id="DK01" data-lesson aria-labelledby="DK01-title">
+<header class="hero"><p class="eyebrow">DK01 / Week 1</p>
+<h2 id="DK01-title">Hosts, VMs and containers</h2><p class="lede">Draw macOS, the Linux VM, the engine host and the process. Verify the active Docker context and architecture before starting anything.</p></header>
+<nav class="sequence" aria-label="DK01 sequence"><a href="#home">← Course home</a><a href="#DK02">Next: DK02 →</a></nav>
+<p>If your terminal says Darwin, how can the command you launch say Linux? The terminal starts a <strong>client</strong>, not the workload. The client talks to the Docker daemon over an API endpoint selected by a <strong>context</strong>; the daemon arranges for a program to execute on the engine host. A <strong>virtual machine</strong> supplies virtual hardware on which a separate guest kernel boots. A Linux <strong>container</strong> supplies a filesystem and a process configuration, not a second Linux kernel. Processes inside a container call the kernel of the engine host.</p>
+<figure id="DK01-diagram" data-object="topology" data-source="engine-boundary">
+<strong>Who actually executes the workload?</strong>
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Client and engine topology">
+<svg class="obj-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 203" role="img" aria-labelledby="d1-title d1-desc">
+<title id="d1-title">Client and engine on Apple Silicon</title><desc id="d1-desc">The macOS Docker client sends an API request into a Linux VM to the daemon. The BusyBox process in the VM makes system calls to the VM’s Linux kernel.</desc>
+<defs><marker id="d1-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect x="8" y="29" width="172" height="125" rx="8"/><text x="24" y="56">macOS client machine</text><text x="24" y="104">Docker CLI</text>
+<rect x="297" y="12" width="334" height="179" rx="8"/><text x="314" y="39">Linux VM · engine host</text>
+<rect x="314" y="76" width="94" height="42" rx="6"/><text x="328" y="103">Daemon</text>
+<rect x="505" y="76" width="111" height="42" rx="6"/><text x="522" y="103">BusyBox</text>
+<path d="M180 97 H310" marker-end="url(#d1-arrow)"/><text x="190" y="84">Docker API</text>
+<path d="M408 97 H502" marker-end="url(#d1-arrow)"/><text x="422" y="84">arranges</text>
+<path d="M560 118 V149" marker-end="url(#d1-arrow)"/><text x="443" y="140">system calls</text>
+<text x="460" y="172">Shared Linux kernel</text>
+</svg></div>
+<figcaption>On native Linux the differently named clients and processes can use one kernel. On a remote context the daemon instead lives across a network boundary. The arrow from daemon to BusyBox omits runtime intermediaries; DK02 restores them.</figcaption>
+</figure>
+<p>For one concrete trace, start a Darwin arm64 CLI, select <code>desktop-linux</code>, and ask for a Linux arm64 image. The daemon picks a Linux executable suitable for its execution platform. <code>uname -sm</code> in the container reports <code>Linux aarch64</code> (aarch64 is the Linux machine name here; Docker spells the architecture arm64). Both machines can use the arm64 instruction set while having incompatible system-call interfaces. Conversely, a Linux laptop can send an API request to a different Linux machine; matching <code>uname</code> values do not establish locality.</p>
+<p>In Minikube, the <em>driver</em> creates the node environment; the node's <em>runtime</em> launches Kubernetes containers. A Docker driver can host a node whose runtime is containerd. Images visible in the outer daemon need not be in the node’s image store. Read <a href="../k8s-learn/modules/control-loop/linux-and-containers/index.html#kernel">Linux and containers: what actually runs</a> if that clone is present, and see <a href="https://docs.docker.com/desktop/features/networking/">Docker Desktop’s network boundaries</a>.</p>
+<h3 id="DK01-lab">Experiment · Identify the execution host</h3>
+<p>Five minutes, from the repository root, with Bash, Docker CLI and a reachable disposable Linux engine. No compiler. Predict two OS/architecture pairs. Inspect the selected endpoint before starting anything; stop if it is not your lab engine. Environment overrides such as <code>DOCKER_HOST</code> or <code>DOCKER_CONTEXT</code> can affect selection; clear unintended overrides in a new shell.</p>
+<pre tabindex="0"><code>uname -sm
+docker context show
+docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}'
+docker version --format 'client={{.Client.Os}}/{{.Client.Arch}} daemon={{.Server.Os}}/{{.Server.Arch}}'
+docker --host unix:///dev/null version --format '{{.Server.Os}}'
+docker version --format '{{.Server.Os}}/{{.Server.Arch}}'
+bash labs/orientation.sh</code></pre>
+<p>The deliberate invalid endpoint (a device, not a daemon socket) should fail to connect; run commands individually, then recover by omitting the override. With the normal endpoint restored, the final script pulls BusyBox 1.37 if needed, shows a Linux process, and cleans its own container. The image cache stays. Observed on Docker 29.1.3/Desktop 4.56.0: Darwin arm64 client, Linux arm64 daemon, <code>main PID=1</code>, Linux aarch64, exit 7 then exit 0. Context name, image ID and extra PIDs may differ. A Windows daemon or a surprising remote host falsifies the predicted Linux-local boundary: stop and correct the context before launching.</p>
+<details class="answer" data-object="disclosure" data-source="host-transfer"><summary>Transfer: an ARM Mac targets an AMD64 Linux server. Which platform matters?</summary><p>The CLI still needs to run on macOS arm64. The default image choice and workload compatibility concern the daemon on Linux amd64. The report’s syscall target is that Linux kernel, not the Mac. An explicit foreign architecture may require emulation, covered in DK09.</p></details>
+<p><strong>Evidence:</strong> record the context endpoint type, both architecture pairs, invalid-endpoint error, and the recovered in-container OS. Now <a href="#DK04">read DK04</a> to explain the failure/recovery trace; then return to DK02 for the runtime chain.</p>
+
+<p><a href="#tracker" data-track="DK01">Record evidence for DK01</a> · <a href="#DK02">Next: DK02 →</a></p>
+</article>
+<article id="DK02" data-lesson aria-labelledby="DK02-title">
+<header class="hero"><p class="eyebrow">DK02 / Week 1</p>
+<h2 id="DK02-title">Runtime architecture</h2><p class="lede">Follow the CLI request through the daemon, containerd, shim and OCI runtime. Distinguish image specification from runtime configuration.</p></header>
+<nav class="sequence" aria-label="DK02 sequence"><a href="#DK01">← Previous: DK01</a><a href="#DK03">Next: DK03 →</a></nav>
+<p>After the CLI returns from <code>start</code>, who owns the process from DK04? The CLI submits an API request; <strong>dockerd</strong> implements the Docker API and reconciles the container’s config, mounts and networking. In this Linux setup it calls <strong>containerd</strong> to manage image/snapshot and task operations. A snapshot is the filesystem view prepared from layers. A per-task <strong>shim</strong> is the task-control process: it holds the task’s I/O and tracks its exit across higher-level client disconnects. The OCI runtime (commonly <code>runc</code>) sets up the namespace, cgroup and process described by the runtime configuration. The shim stays; runc is not a permanent proxy for every syscall. The kernel runs the resulting task.</p>
+<p>The <strong>OCI image specification</strong> describes distributable content: a manifest references filesystem layers and an image configuration with defaults. The <strong>OCI runtime specification</strong> describes a launch bundle: a root filesystem and process/mount/namespace settings. Neither is the Linux kernel. For instance the BusyBox image has <code>sh</code> as its default command; you passed <code>sh -c '…exit 7'</code>. This changes the container’s runtime command while referring to the same image. A stopped CLI is not a stopped workload, and the daemon’s process metadata is not a byte-for-byte copy of the registry manifest.</p>
+<p>Use <a href="https://github.com/containerd/containerd/blob/main/core/runtime/v2/README.md">containerd Runtime v2</a> for the shim contract and <a href="https://docs.docker.com/engine/daemon/">Docker daemon documentation</a> for the API owner. Engine architecture, snapshotters and runtime names can vary. The client evidence below establishes config and lifetime; only engine-host process inspection establishes host PIDs or a shim process tree.</p>
+<h3 id="DK02-lab">Experiment · Same image, different launch configuration</h3>
+<p>Six minutes from the repository root, after DK01 has cached BusyBox. Predict whether disconnecting each CLI stops the task. The subshell owns one name; its exit trap removes only that container.</p>
+<pre tabindex="0"><code>(
+ n=dk02-$$-$RANDOM
+ docker image inspect busybox:1.37 -f '{{json .Config.Cmd}}'
+ docker create --pull=never --network none --name "$n" busybox:1.37 sleep 30 || exit
+ trap 'docker rm -f "$n" &gt;/dev/null' EXIT
+ docker inspect -f '{{.Image}} {{json .Config.Cmd}} {{.State.Pid}}' "$n"
+ docker start "$n"
+ docker version
+ docker inspect -f '{{.State.Running}} pid={{.State.Pid}} runtime={{.HostConfig.Runtime}}' "$n"
+ docker exec "$n" /absent
+ docker exec "$n" true
+ docker top "$n"
+)</code></pre>
+<p>Before start expect PID 0 and overridden <code>["sleep","30"]</code>; after start, true and a positive daemon-host PID. The absent executable is a failed exec, not a failed image or failed main task; <code>true</code> and <code>top</code> must still work within 30 seconds. If running is already false, inspect logs/time and retry; do not infer that finishing the CLI killed the task. On a native lab engine only, compare that PID and parent in <code>ps -o pid,ppid,args -p PID</code> using the observed number. A Mac's process table cannot verify Linux guest PIDs.</p>
+<details class="answer" data-object="disclosure" data-source="runtime-transfer"><summary>Transfer: registry fetch works, then start reports an invalid mount. Which specification helps?</summary><p>The image can be valid. Inspect the requested source/target mount and host availability in the launch configuration. Re-pulling the same image does not fix an invalid host path.</p></details>
+<p><strong>Evidence:</strong> image ID and default, runtime override, created/running PID, failed then recovered exec. Next, <a href="#DK03">explain why the same task has several PID and mount views</a>.</p>
+
+<p><a href="#tracker" data-track="DK02">Record evidence for DK02</a> · <a href="#DK03">Next: DK03 →</a></p>
+</article>
+<article id="DK03" data-lesson aria-labelledby="DK03-title">
+<header class="hero"><p class="eyebrow">DK03 / Week 1</p>
+<h2 id="DK03-title">Isolation</h2><p class="lede">Compare process IDs, mount views, network namespaces and cgroup membership using ordinary inspection. Explain which kernel is shared.</p></header>
+<nav class="sequence" aria-label="DK03 sequence"><a href="#DK02">← Previous: DK02</a><a href="#DK04">Next: DK04 →</a></nav>
+<p>If Engine reports PID 2235 but <code>ps</code> inside shows 1, which PID is real? Both are names assigned by the same Linux kernel. A <strong>namespace</strong> is a view the kernel applies when a task asks for a resource: PID numbering, mount-tree lookup, and network interfaces/routing/sockets are independent views. A <strong>cgroup</strong> groups tasks for accounting and policy; its namespace can mask the path without removing resource limits. None requires a private kernel.</p>
+<p>Suppose the host assigns 2235 to a BusyBox process when joining a new PID namespace. It is the first task in that view, so it is PID 1 there. An <code>exec</code> process joins that same view and might be PID 7 inside but map to a different host PID. Now start a second container from identical bytes: it gets another PID 1 and another loopback interface. Binding a socket on loopback in one doesn't reserve the other container’s port. An image alone doesn't provide isolation: two execs into the same container share namespaces even though they are distinct processes.</p>
+<p>Namespace symlink tokens from <code>/proc</code> are kernel identifiers, not durable names across reboot. Compare tokens for the <em>same type</em> in the same running kernel. See <a href="../linux/05-linux-processes.html#3-the-process-tree-pid-1-and-process-identity">process identity on Linux</a> for how PID meaning depends on your view.</p>
+<h3 id="DK03-lab">Experiment · Compare two Linux views</h3>
+<p>Eight minutes, repository root, cached BusyBox and a Linux Docker engine. Predict six tokens: three reused by an exec in the first container, three different in a second. No elevated privileges or namespace entry from the host.</p>
+<pre tabindex="0"><code>(
+ a=dk03-$$-$RANDOM
+ b=${a}-other
+ docker run --name "$a" -d --network none busybox:1.37 sleep 45 || exit
+ trap 'docker rm -f "$a" "$b" &gt;/dev/null' EXIT
+ docker run --name "$b" -d --network none busybox:1.37 sleep 45 || exit
+ probe='uname -r; readlink /proc/self/ns/pid /proc/self/ns/mnt /proc/self/ns/net; cat /proc/self/cgroup; ps; ip addr; mount | head -4'
+ docker inspect -f '{{.State.Pid}}' "$a" "$b"
+ docker exec "$a" sh -c "$probe"
+ docker exec "$a" sh -c "$probe"
+ docker exec "$b" sh -c "$probe"
+)</code></pre>
+<p>The second exec into A is the control against “new process means new namespace”; A and B are the changed boundary. Expect equal kernel release, different tokens between A and B, and only <code>lo</code> on a network-disabled sandbox. On cgroup v2 a private cgroup view often prints <code>0::/</code> in both; that is relative to the view’s root. Equal PID namespace identifiers across the two default containers would falsify the expected isolation; check for a shared PID setting. To recover from a mistaken comparison repeat both execs in A, then compare to B before the timer ends. The trap cleans both names.</p>
+<details class="answer" data-object="disclosure" data-source="namespace-transfer"><summary>Transfer: two unrelated tasks each see <code>0::/</code>. Must they share one memory budget?</summary><p>No. They may each see their own cgroup root. Compare effective <code>memory.max</code> or use engine-side cgroup membership on the Linux host, not the relative path alone.</p></details>
+<p><strong>Evidence:</strong> label matching and differing tokens, both PID views and the kernel release. Continue with <a href="#DK04">lifecycle</a> if you skipped it; otherwise <a href="#DK05">follow the filesystem</a>.</p>
+
+<p><a href="#tracker" data-track="DK03">Record evidence for DK03</a> · <a href="#DK04">Next: DK04 →</a></p>
+</article>
+<article id="DK04" data-lesson aria-labelledby="DK04-title">
+<header class="hero"><p class="eyebrow">DK04 / Week 1</p>
+<h2 id="DK04-title">Container lifecycle</h2><p class="lede">Create, start, inspect, exec, wait and remove a lab container. Distinguish an image error, a process failure and a clean exit.</p></header>
+<nav class="sequence" aria-label="DK04 sequence"><a href="#DK03">← Previous: DK03</a><a href="#DK05">Next: DK05 →</a></nav>
+<p>Why did <code>docker wait</code> succeed as a CLI command when the program exited 7? The Engine stores two different facts: whether your request to wait succeeded and the exit status saved for the container’s main process. A <strong>container</strong> is an engine object with runtime settings, a writable view and recorded state. <code>create</code> allocates the object without starting its command. <code>start</code> launches it. <code>exec</code> launches an additional process in the running container; exit from that process normally does not stop the main one. When the main process exits, the container stops but its metadata and filesystem remain until removal.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Lifecycle evidence"><table><thead><tr><th scope="col">Observation</th><th scope="col">First boundary</th><th scope="col">Useful evidence</th></tr></thead><tbody>
+<tr><td>Missing image with pull disabled</td><td>Image resolution, before creation</td><td>Create error; no object to wait on</td></tr>
+<tr><td>Created but executable invalid</td><td>Process launch</td><td>Start error; inspect state error</td></tr>
+<tr><td>Command starts and exits 7</td><td>Application process</td><td>Logs and wait output 7</td></tr>
+<tr><td>Command exits 0</td><td>Application completed</td><td>Wait output 0; independently verify result</td></tr>
+</tbody></table></div>
+<p>In the worked experiment, the main shell prints PID 1 and sleeps while a second command (<code>ps</code>) gets its own PID. The shell then deliberately exits 7. The daemon records the result and answers a wait request with the decimal text <code>7</code>. A new container from the same image runs a different command and exits 0. Same image, different process outcome. Restarting the first object would run its original command again, not rewrite its configured exit behavior. For a deeper process model see <a href="../linux/05-linux-processes.html#2-how-linux-starts-a-process-fork-exec-and-wait">fork, exec and wait</a>.</p>
+<h3 id="DK04-lab">Experiment · Explain failure and recovery</h3>
+<p>Eight minutes from the repository root; preflight DK01, allow the small BusyBox pull. Predict which PID must exit to end the container. Observe the script’s create/start/exec/wait/remove order. For the image-error control, the lab uses an uncreated, process-scoped image tag and forbids pulls.</p>
+<pre tabindex="0"><code>docker create --pull=never "dk-local-missing-$$:$RANDOM"
+bash labs/orientation.sh</code></pre>
+<p>Expect a local no-such-image error in the first command. Then expect <code>created</code> checked silently; <code>ps</code> includes PID 1 and its own PID; <code>exited exit=7</code> then <code>exited exit=0</code>. IDs and elapsed times vary. No PID 1 in the observed container or a wait result other than 7 would falsify the predicted command trace. The runner refuses to continue if a required observation fails and removes only its own object. If <code>exec</code> reports that the object stopped before inspection on a slow host, rerun; the command provides a four-second inspection window.</p>
+<details class="answer" data-object="disclosure" data-source="exit-transfer"><summary>Transfer: your diagnostic exec returns 1 but the reader still serves requests. Is that inconsistent?</summary><p>No. The diagnostic’s exit belongs to the auxiliary process. Inspect <code>.State.Running</code> for the container and independently test the reader; neither state nor a successful HTTP response verifies the report.</p></details>
+<p><strong>Evidence:</strong> save the image error, PID listing, both wait values and both inspect states. If you jumped here from DK01, go to <a href="#DK02">DK02 now</a>. If you have already explained the runtime and isolation, go to <a href="#DK05">DK05</a> to ask what remains on disk.</p>
+
+<p><a href="#tracker" data-track="DK04">Record evidence for DK04</a> · <a href="#DK05">Next: DK05 →</a></p>
+</article>
+<article id="DK05" data-lesson aria-labelledby="DK05-title">
+<header class="hero"><p class="eyebrow">DK05 / Week 1</p>
+<h2 id="DK05-title">Images and writable layers</h2><p class="lede">Predict what survives a stop, restart and recreation. Interpret image history, layers, copy-on-write and the build context.</p></header>
+<nav class="sequence" aria-label="DK05 sequence"><a href="#DK04">← Previous: DK04</a><a href="#DK06">Next: DK06 →</a></nav>
+<p>When a stopped container starts again, why can a file reappear that the image never contained? An <strong>image layer</strong> is a filesystem change set. The engine applies the ordered stack into a merged view with a writable upper snapshot per container. In an overlay-style implementation, the first write to an inherited file usually copies it up before changing it; a whiteout (a deletion marker) hides a lower file without modifying it. Storage backend details vary, but the durable contract is that these changes belong to the container, not the shared image.</p>
+<p>If a lower layer supplies version A, container X writes B to that path and container Y starts independently, X reads B while Y reads A. Stopping or restarting X does not allocate a new upper snapshot; removing it and creating another does. A <strong>build context</strong> is the set of inputs available to a build after ignore rules. A runtime write is not in that context and does not become a new layer unless you explicitly capture or build a new image. Conversely, deleting a secret in a later Dockerfile layer doesn't remove its bytes from the earlier one.</p>
+<p><code>docker history</code> shows image instructions/metadata (some add no filesystem changes). <code>docker diff</code> instead reports container filesystem changes: A added, C changed, D deleted. A restarted process can rebuild an in-memory cache or lose it; that is a different lifecycle from the container disk.</p>
+<h3 id="DK05-lab">Experiment · Change a container, not the image</h3>
+<p>Six minutes, root, cached BusyBox. Predict what survives stop and what is gone after removal. Use a known scratch path rather than modifying any bind-mounted data.</p>
+<pre tabindex="0"><code>(
+ n=dk05-$$-$RANDOM
+ docker history busybox:1.37
+ docker run --name "$n" -d --network none busybox:1.37 sleep 60 || exit
+ trap 'docker rm -f "$n" &gt;/dev/null' EXIT
+ docker exec "$n" sh -c 'echo batch &gt; /tmp/dk05'
+ docker diff "$n"
+ docker stop -t 0 "$n"
+ docker start "$n"
+ docker exec "$n" cat /tmp/dk05
+ docker rm -f "$n"
+ docker run --name "$n" -d --network none busybox:1.37 sleep 60 || exit
+ docker exec "$n" cat /tmp/dk05
+ docker exec "$n" sh -c 'echo recovered &gt; /tmp/dk05; cat /tmp/dk05'
+)</code></pre>
+<p>Expect A for the file, <code>batch</code> after restart, then no such file on the replacement and <code>recovered</code> after creating it again. If the second object reads <code>batch</code>, inspect mounts and the resolved image before attributing data to the writable layer. Parent directories may also appear in the diff. Both objects are removed; BusyBox remains cached.</p>
+<details class="answer" data-object="disclosure" data-source="layers-transfer"><summary>Transfer: a production “restart” keeps a report; a rollout loses it. What changed?</summary><p>A restart reused the writable snapshot; rollout recreated the object. Place persistence on an explicit volume and test replacement, not just restart.</p></details>
+<p><strong>Evidence:</strong> image history, upper-layer change, restart result and replacement failure/recovery. Next <a href="#DK06">build the initial image intentionally</a>.</p>
+
+<p><a href="#tracker" data-track="DK05">Record evidence for DK05</a> · <a href="#DK06">Next: DK06 →</a></p>
+</article>
+<article id="DK06" data-lesson aria-labelledby="DK06-title">
+<header class="hero"><p class="eyebrow">DK06 / Week 1</p>
+<h2 id="DK06-title">Dockerfile execution</h2><p class="lede">Build the checker. Compare exec and shell forms, ENTRYPOINT, CMD, argument overrides, WORKDIR and USER.</p></header>
+<nav class="sequence" aria-label="DK06 sequence"><a href="#DK05">← Previous: DK05</a><a href="#DK07">Next: DK07 →</a></nav>
+<p>Why can a correct checker still fail before reading its first byte? The <strong>Dockerfile</strong> records both build-time steps and runtime defaults. <code>RUN</code> executes during the build; <code>CMD</code>, <code>ENTRYPOINT</code>, <code>WORKDIR</code> and <code>USER</code> configure what happens when a container starts. Here the compiler is used only while building. In the final stage <code>WORKDIR /lab</code> makes <code>src/reader.py</code> relative to the application tree; numeric <code>USER 10001:10001</code> fixes the process identity. Neither directive changes what happens to code already executed in another build stage.</p>
+<p>With an exec-form <code>ENTRYPOINT ["/lab/check"]</code> and exec-form <code>CMD []</code> (or no CMD), the executable gets arguments directly; no shell expands variables or interprets pipes. If entrypoint is unset, replacing the CMD with <code>/lab/check</code> changes the executable entirely. Shell form is effectively <code>/bin/sh -c …</code>: redirection and expansion work, but argument and signal routing differ. Replacing CMD does not generally override an exec ENTRYPOINT; pass <code>--entrypoint</code> to do that deliberately. The reader defaults to <code>python src/reader.py</code>; the checker reads stdin, not a filename argument.</p>
+<p>For <code>101\n102\n102\n</code>, the C loop sets the first two seen flags, reports the second 102 as duplicate, then reports the missing 103 after EOF. It returns 1 even though three lines arrived. A bad input stream instead returns 2; opening a missing input path in the <em>host shell’s</em> redirection might never run C. For the byte-state mental model see <a href="../C-lern/lessons/29-file-records.html#record-trace">C file records: trace seen IDs and errors</a>.</p>
+<h3 id="DK06-lab">Experiment · Build and run the byte contract</h3>
+<p>Ten minutes from the repository root, Docker, BuildKit and registry access. Predict user, workdir and which layer owns an error. Use a unique tag; the trap removes that tag.</p>
+<pre tabindex="0"><code>(
+ t=dk06-$$-$RANDOM:lab
+ docker build -t "$t" labs/reader || exit
+ trap 'docker image rm "$t" &gt;/dev/null' EXIT
+ docker image inspect "$t" -f '{{.Config.User}} {{.Config.WorkingDir}} {{json .Config.Cmd}}'
+ docker run --rm --network none "$t" sh -c 'pwd; id; /lab/check &lt;&amp;-; echo "checker=$?"'
+ docker run --rm -i --network none "$t" /lab/check &lt; labs/reader/fixtures/duplicate.txt
+ echo "invalid=$?"
+ docker run --rm -i --network none "$t" /lab/check &lt; labs/reader/fixtures/good.txt
+)</code></pre>
+<p>Closing descriptor 0 inside the container gives a checker input error (expect <code>checker=2</code>); the duplicate gives 1 and both causes; the good file gives <code>complete</code>, exit 0. If a duplicate exits zero, the executable or input contract is wrong, not the daemon’s health. A different CI platform can reproduce this behavior without reproducing identical image bytes; the example pins the base indexes, but bit-identical image rebuilds also require controlling target platform, build metadata and builder behavior.</p>
+<details class="answer" data-object="disclosure" data-source="dockerfile-transfer"><summary>Transfer: you add an exec entrypoint of <code>/lab/check</code> but leave Compose’s Python command. What happens?</summary><p>Compose’s command replaces CMD, not ENTRYPOINT. The checker gets Python tokens as arguments instead of launching Python. Clear/override entrypoint or keep the image contract.</p></details>
+<p><strong>Evidence:</strong> three exit codes and errors, image user/workdir/default and replacement command. Next <a href="#DK07">predict which instructions really repeat</a>.</p>
+
+<p><a href="#tracker" data-track="DK06">Record evidence for DK06</a> · <a href="#DK07">Next: DK07 →</a></p>
+</article>
+<article id="DK07" data-lesson aria-labelledby="DK07-title">
+<header class="hero"><p class="eyebrow">DK07 / Week 2</p>
+<h2 id="DK07-title">BuildKit and cache</h2><p class="lede">Predict invalidation after a source edit. Compare COPY order, .dockerignore and cache mounts. Keep credentials out of build inputs and image layers.</p></header>
+<nav class="sequence" aria-label="DK07 sequence"><a href="#DK06">← Previous: DK06</a><a href="#DK08">Next: DK08 →</a></nav>
+<p>Why does a tiny source edit make one build repeat expensive work while another stays warm? <strong>BuildKit</strong> resolves the Dockerfile into a graph of operations. A result is reusable when its instruction and relevant inputs match an existing result. A change to an early COPY changes the input view for dependent RUNs; unrelated stages can remain reusable. For COPY the file content and relevant metadata matter, not modification time alone. A mutable <strong>cache mount</strong> can keep downloaded packages between otherwise invalidated steps; it is not the same as a cached result and must not be required for correctness.</p>
+<p>Imagine a dependency installation costing 40 seconds and a source compile costing 4. With all source copied first, a source-byte change causes both to run (44 seconds of work). With only dependency manifests ahead of install, the 40-second result remains eligible and only the dependent source work reruns. An unchanged source does not ensure freshness: a cached RUN that downloaded “latest” earlier can still be reused. Put narrowly scoped inputs first and change pinned inputs deliberately. <code>.dockerignore</code> prevents irrelevant client files becoming context inputs; it is not a license to put credentials into the watched directory, ARG, ENV or layer history. Use ephemeral secret mounts for build-time credentials; a build command must not copy the secret into output. See <a href="https://docs.docker.com/build/cache/invalidation/">cache invalidation rules</a>.</p>
+<h3 id="DK07-lab">Experiment · Invalidate source, not its dependency</h3>
+<p>Seven minutes, repository root, BuildKit and cached BusyBox. Only synthetic inputs go in the temporary context. A counter in a cache mount is a demonstration of retained state, not a build artifact; cache may be empty or evicted. This context has a unique cache name and the scratch files are removed. No global cache cleanup.</p>
+<pre tabindex="0"><code>(
+ p=$(mktemp -d); trap 'rm -rf "$p"' EXIT
+ printf '%s\n' one &gt;"$p/deps"
+ printf '%s\n' initial &gt;"$p/src"
+ printf '%s\n' ignored &gt;"$p/excluded"
+ printf '%s\n' excluded &gt;"$p/.dockerignore"
+ cat &gt;"$p/Dockerfile" &lt;&lt;DOCKER
+FROM busybox:1.37
+WORKDIR /work
+COPY deps .
+RUN cat deps
+COPY src .
+RUN --mount=type=cache,id=dk07-$$-$RANDOM,target=/cache \
+    sh -c 'ls /cache; touch /cache/seen; cat src'
+DOCKER
+ docker build --progress=plain "$p"
+ printf '%s\n' changed &gt;"$p/excluded"
+ docker build --progress=plain "$p"
+ printf '%s\n' changed &gt;"$p/src"
+ docker build --progress=plain "$p"
+ printf '%s\n' initial &gt;"$p/src"
+ docker build --progress=plain "$p"
+)</code></pre>
+<p>Expect an unchanged result after changing <code>excluded</code>; the controlled source change should rerun COPY src and its RUN while dependency operations say CACHED, and that RUN can see <code>seen</code> from the first execution. Restoring the original bytes makes its original result eligible again. Missing CACHED can mean cold/evicted cache; a rerun on a warm builder with identical context and bases tests that assumption. The unlabeled build cache stays in the builder.</p>
+<details class="answer" data-object="disclosure" data-source="cache-transfer"><summary>Transfer: move COPY src ahead of RUN cat deps. Why does the change affect an apparently unrelated RUN?</summary><p>The input filesystem snapshot now includes the source. The builder cannot assume an arbitrary shell command only reads the named dependency file. Move unrelated changing inputs after the step.</p></details>
+<p><strong>Evidence:</strong> earlier/later CACHED states, mount marker and restored input. Next <a href="#DK08">separate build tools from what ships</a>.</p>
+
+<p><a href="#tracker" data-track="DK07">Record evidence for DK07</a> · <a href="#DK08">Next: DK08 →</a></p>
+</article>
+<article id="DK08" data-lesson aria-labelledby="DK08-title">
+<header class="hero"><p class="eyebrow">DK08 / Week 2</p>
+<h2 id="DK08-title">Multi-stage builds</h2><p class="lede">Separate compiler and runtime. Demonstrate what breaks when the loader or a required library is absent. Compare image contents.</p></header>
+<nav class="sequence" aria-label="DK08 sequence"><a href="#DK07">← Previous: DK07</a><a href="#DK09">Next: DK09 →</a></nav>
+<p>Why does a file named <code>/check</code> produce “no such file or directory” when it exists? A <strong>multi-stage build</strong> uses a new FROM to start an independent filesystem. COPY --from transfers only named artifacts, not the compiler’s whole environment. For a dynamically linked Linux executable the kernel needs the interpreter path recorded in the ELF program headers; the interpreter then loads required shared libraries. If the interpreter is absent, launching the existing executable can report ENOENT. If the interpreter exists but libc or another library doesn't, the interpreter reports a dependency error later. The image has the file, but not its launch closure.</p>
+<p>The lab builds the same checker two ways. With a regular compile, the output depends on a compatible loader/libc; from <code>scratch</code> (an empty rootfs) it has neither. With <code>-static</code> its simple stream parser does not require that runtime loader. That does not remove its dependency on the Linux kernel or CPU architecture. The teaching runtime uses Python slim plus just the checker and worker, rather than shipping GCC. A small final image reduces shipped tooling, but no-size benchmark alone measures the attack surface or proves all dependencies are present.</p>
+<h3 id="DK08-lab">Experiment · Missing loader as a negative control</h3>
+<p>Eight minutes, root with BuildKit and the reader base images. Predict whether the dynamic executable can start before looking at its file. The subshell’s local tags are temporary.</p>
+<pre tabindex="0"><code>(
+ p=dk08-$$-$RANDOM
+ trap 'docker image rm "$p:build" "$p:bad" "$p:good" "$p:reader" &gt;/dev/null 2&gt;&amp;1 || true' EXIT
+ docker build --target build -t "$p:build" labs/reader || exit
+ docker build --target missing-loader -t "$p:bad" labs/reader || exit
+ docker build --target static-check -t "$p:good" labs/reader || exit
+ docker build -t "$p:reader" labs/reader || exit
+ docker run --rm --network none "$p:build" readelf -l /work/dynamic-check
+ docker image inspect "$p:build" "$p:reader" "$p:bad" "$p:good" -f '{{index .RepoTags 0}} {{.Size}}'
+ docker run --rm -i --network none "$p:bad" &lt; labs/reader/fixtures/good.txt
+ docker run --rm -i --network none "$p:good" &lt; labs/reader/fixtures/good.txt
+ docker run --rm --network none "$p:reader" sh -c 'command -v cc || echo no-compiler'
+)</code></pre>
+<p>Read the <code>Requesting program interpreter</code> line: the path depends on architecture. The bad image fails at launch; the static scratch run prints <code>complete</code>. A good response from the dynamic scratch image would disprove the assumed loader dependency; check the actual artifact with readelf. Image sizes are byte counts for local image accounting, not registry transfer sizes. The output table should show a much smaller final runtime than the compiler stage.</p>
+<details class="answer" data-object="disclosure" data-source="loader-transfer"><summary>Transfer: copy just the loader to scratch. Is success guaranteed now?</summary><p>No. The loader resolves required libraries and symbols against the target ABI, and the application may need other resources. Verify the final runtime or intentionally use a suitable compatible base.</p></details>
+<p><strong>Evidence:</strong> interpreter path, startup error, static success and size comparison. Next <a href="#DK09">separate executable format from architecture and ABI</a>.</p>
+
+<p><a href="#tracker" data-track="DK08">Record evidence for DK08</a> · <a href="#DK09">Next: DK09 →</a></p>
+</article>
+<article id="DK09" data-lesson aria-labelledby="DK09-title">
+<header class="hero"><p class="eyebrow">DK09 / Extension</p>
+<h2 id="DK09-title">Platform and ABI</h2><p class="lede">Inspect an OCI image index. Distinguish OS, CPU architecture and libc compatibility. Compare native builds and emulation when available.</p></header>
+<nav class="sequence" aria-label="DK09 sequence"><a href="#DK08">← Previous: DK08</a><a href="#DK10">Next: DK10 →</a></nav>
+<p>Why can an image labeled Linux still fail on your Linux VM? A <strong>platform</strong> combines OS, CPU architecture and sometimes variant. An OCI <strong>index</strong> lists descriptors for platform manifests; each manifest names its architecture’s filesystem layers/config. The registry tag can point to one index, and each engine selects a different child manifest. The kernel also expects a compatible binary format and CPU instruction set. An <strong>ABI</strong> is the binary contract (calling conventions, system calls and library interfaces); matching architecture alone doesn't ensure the dynamic loader and libc match.</p>
+<p>On an ARM Mac's Docker VM, <code>linux/arm64</code> BusyBox is normally native. <code>linux/amd64</code> requires an execution translator registered by the engine environment unless the workload runs on a separate AMD64 node. The build strategies are native builders per platform, emulation, or cross-compiling with target toolchain and library selection. Emulation is useful for smoke tests but not evidence of native timing or performance. A glibc-linked ARM executable moved into a musl ARM runtime still has the loader issue from DK08. See <a href="https://docs.docker.com/build/building/multi-platform/">Buildx multi-platform strategies</a>.</p>
+<h3 id="DK09-lab">Experiment · Inspect an index and select children</h3>
+<p>Eight minutes, root, Buildx, Docker and registry access. Record the native platform before comparing. The intentionally absent platform requests no valid child; restore with the native value. If the optional foreign run is unavailable, keep that result as blocked, not a simulated pass.</p>
+<pre tabindex="0"><code>docker buildx imagetools inspect busybox:1.37
+native=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
+docker run --rm --network none --platform "$native" busybox:1.37 uname -m
+# Use an explicitly non-Linux platform for the negative control:
+docker pull --platform windows/amd64 busybox:1.37
+docker run --rm --network none --platform "$native" busybox:1.37 uname -m
+# Optional on ARM64 with an engine that already supports emulation:
+docker run --rm --network none --platform linux/amd64 busybox:1.37 uname -m</code></pre>
+<p>Expect the index to show several Linux children (including arm64 and amd64). Windows selection should find no matching child. A foreign run may report <code>x86_64</code> even when Engine is ARM64, or fail with an execution-format error without translation. That output alone cannot distinguish translation from a different daemon host; correlate with DK01. Runs are removed automatically; pulled variants remain cached.</p>
+<details class="answer" data-object="disclosure" data-source="platform-transfer"><summary>Transfer: two hosts pulled the same tag at once but report different image IDs. Is this evidence of tag drift?</summary><p>Not by itself. First compare registry index digest and the selected architecture-specific manifest/config. Drift means the tag resolved to a different reference, not merely that platforms selected different children.</p></details>
+<p><strong>Evidence:</strong> index and child choices, native/optional foreign results and negative selection. Next <a href="#DK10">move report state out of the image</a>.</p>
+
+<p><a href="#tracker" data-track="DK09">Record evidence for DK09</a> · <a href="#DK10">Next: DK10 →</a></p>
+</article>
+<article id="DK10" data-lesson aria-labelledby="DK10-title">
+<header class="hero"><p class="eyebrow">DK10 / Week 2</p>
+<h2 id="DK10-title">Storage</h2><p class="lede">Replace a container with the same named volume. Compare a bind mount, tmpfs and writable layer. Show how a mount can obscure an image file.</p></header>
+<nav class="sequence" aria-label="DK10 sequence"><a href="#DK09">← Previous: DK09</a><a href="#DK11">Next: DK11 →</a></nav>
+<p>If replacing the reader loses its report, which owner should keep the bytes? The writable layer belongs to a disposable container. A <strong>named volume</strong> is engine-managed storage with its own lifetime and can outlive that container. A <strong>bind mount</strong> exposes an explicit path on the daemon host; paths from a remote client are not automatically there. A <strong>tmpfs</strong> is a memory-backed mount for scratch data, lost when unmounted (memory accounting and swap policy are separate). Mounting any of these at a path obscures the lower filesystem at that point. A new empty named volume can receive the image directory’s contents on first use; an empty bind mount or tmpfs does not perform that copy-up.</p>
+<p>Our writer owns <code>/reports</code>; the reader mounts the same volume read-only. The writer stores the candidate in a temporary file on the <em>same</em> mounted filesystem, flushes it, and asks the C checker to validate that staged file. Only then does <code>replace</code> atomically switch the directory entry. A reader that already opened the old inode can finish reading the old version; a reader that opens after the switch gets the new version. If duplicate 102 fails validation, the directory entry never changes. Atomic visibility is not a crash-durability guarantee: power-loss durability may require a directory sync and storage guarantees. A last-writer-wins rename is also not coordination between competing producers.</p>
+<figure id="DK10-diagram" data-object="topology" data-source="atomic-readers">
+<strong>Two readers can finish with different complete versions</strong>
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Open file and atomic pathname switch">
+<svg class="obj-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 236" role="img" aria-labelledby="d10-title d10-desc">
+<title id="d10-title">Open files across an atomic pathname switch</title><desc id="d10-desc">Before the switch, reader A opens batch.txt and holds the old inode. After validation the pathname switches to the new inode. Reader B opens the new inode; reader A still holds the old one.</desc>
+<defs><marker id="d10-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<text x="15" y="22">Before replace</text><text x="383" y="22">After replace</text>
+<rect x="15" y="37" width="117" height="39" rx="5"/><text x="30" y="62">batch.txt</text>
+<rect x="192" y="37" width="104" height="39" rx="5"/><text x="205" y="62">Old inode</text>
+<path d="M132 57 H189" marker-end="url(#d10-arrow)"/>
+<rect x="15" y="128" width="117" height="39" rx="5"/><text x="30" y="153">Reader A</text>
+<path d="M132 148 H245 V79" marker-end="url(#d10-arrow)"/><text x="144" y="137">open FD</text>
+<rect x="383" y="37" width="117" height="39" rx="5"/><text x="398" y="62">batch.txt</text>
+<rect x="549" y="37" width="104" height="39" rx="5"/><text x="560" y="62">New inode</text>
+<path d="M500 57 H546" marker-end="url(#d10-arrow)"/>
+<rect x="383" y="128" width="117" height="39" rx="5"/><text x="399" y="153">Reader B</text>
+<path d="M500 148 H603 V79" marker-end="url(#d10-arrow)"/><text x="510" y="137">open FD</text>
+<rect x="383" y="184" width="117" height="39" rx="5"/><text x="399" y="209">Reader A</text>
+<rect x="549" y="184" width="104" height="39" rx="5"/><text x="560" y="209">Old inode</text>
+<path d="M500 203 H546" marker-end="url(#d10-arrow)"/><text x="510" y="195">FD</text>
+<path d="M335 22 V225" stroke-dasharray="3 6"/>
+</svg></div>
+<figcaption>FD means file descriptor: an open handle to a file, not a fresh pathname lookup. The old inode can remain readable through A’s handle even after <code>batch.txt</code> names the new inode.</figcaption>
+</figure>
+<h3 id="DK10-lab">Experiment · Obscure, publish and recreate</h3>
+<p>Ten minutes from the root, Docker/Compose, local or Desktop-shared temporary directory and BusyBox. Predict which <code>/usr/bin/env</code> lookup will fail. Then use the same runner as the integrated project and focus on the publication phase.</p>
+<pre tabindex="0"><code>(
+ p=$(mktemp -d); trap 'rmdir "$p"' EXIT
+ docker run --rm --network none busybox:1.37 test -r /usr/bin/env
+ docker run --rm --network none --mount "type=bind,src=$p,dst=/usr/bin,readonly" busybox:1.37 /usr/bin/env true
+ docker run --rm --network none --tmpfs /usr/bin busybox:1.37 ls -A /usr/bin
+ docker run --rm --network none busybox:1.37 test -r /usr/bin/env
+)
+bash labs/reader/run.sh</code></pre>
+<p>The bind case should give no such file, tmpfs is empty, and the mount-free recovery passes. A Desktop file-sharing error is a setup issue, not the predicted lookup failure. In the runner observe publisher <code>complete</code>, a verified volume-backed reader, duplicate rejection, recreation, then another verified reader. If the final verifier returns 1, atomic publication did not protect the visible pathname. Cleanup deletes only the unique project volume and objects. See <a href="https://docs.docker.com/engine/storage/volumes/">volume initialization and lifecycle</a>.</p>
+<details class="answer" data-object="disclosure" data-source="storage-transfer"><summary>Transfer: publisher stages on tmpfs then renames to a volume. What breaks?</summary><p>Rename cannot atomically move a directory entry across filesystems; it can fail with EXDEV. A copy over the live path can expose partial bytes. Stage in the destination directory, validate, then rename.</p></details>
+<p><strong>Evidence:</strong> obscured path, good/duplicate/recovered deployment, same volume name across reader recreation. Next <a href="#DK11">explain why only one actor can write</a>.</p>
+
+<p><a href="#tracker" data-track="DK10">Record evidence for DK10</a> · <a href="#DK11">Next: DK11 →</a></p>
+</article>
+<article id="DK11" data-lesson aria-labelledby="DK11-title">
+<header class="hero"><p class="eyebrow">DK11 / Week 2</p>
+<h2 id="DK11-title">Identity and permissions</h2><p class="lede">Compare host and container ownership, UID/GID, read-only mounts and a denied write. Verify a non-root fix.</p></header>
+<nav class="sequence" aria-label="DK11 sequence"><a href="#DK10">← Previous: DK10</a><a href="#DK12">Next: DK12 →</a></nav>
+<p>Why does a mounted file owned by <code>od</code> on a laptop appear as a number inside a container? The kernel checks numeric user and group IDs, not names; names are local directory-service translations such as <code>/etc/passwd</code>. For a process opening a file, the kernel traverses directories using execute/search permission, then checks the file’s permissions against the credentials. Creating or replacing a directory entry needs write and search on the parent. A read-only mount rejects writes even when the process owns the directory. Rootless engines, user-namespace ID mapping and Desktop file sharing can change observed host IDs; inspect rather than assume a name match.</p>
+<p>Our publisher runs as 10001:10001 with volume directory mode 0750, so it can create a staged file. The staged file mode is private to its owner, 0600, and the reader uses the same numeric UID. The reader cannot write its read-only mount despite that owner match. A permission-denied write under mode bits and a read-only-filesystem write are different controls. Avoid solving either by making the entire host data directory world-writable or making the service root.</p>
+<h3 id="DK11-lab">Experiment · Change the writable owner, not the service UID</h3>
+<p>Seven minutes, root with Docker, local engine that can bind the fixtures path; symlinked macOS checkouts may need a canonical shared path. Compare <code>ls -ln</code> inside and outside; bind sharing can translate IDs. Use container-local scratch for permission controls.</p>
+<pre tabindex="0"><code>(
+ p=dk11-$$-$RANDOM:lab
+ docker build -t "$p" labs/reader || exit
+ trap 'docker image rm "$p" &gt;/dev/null' EXIT
+ ls -ln labs/reader/fixtures/good.txt
+ docker run --rm --network none --mount "type=bind,src=$PWD/labs/reader/fixtures,dst=/inputs,readonly" "$p" ls -ln /inputs/good.txt
+ docker run --rm --network none "$p" sh -c 'id; ls -ldn /lab /reports; touch /lab/denied'
+ docker run --rm --network none "$p" sh -c 'touch /reports/allowed; ls -ln /reports/allowed'
+ if docker run --rm --network none --read-only "$p" sh -c 'touch /reports/denied'; then
+   echo 'unexpected write'; exit 1
+ fi
+)</code></pre>
+<p>The initial write should fail with permission denied since <code>/lab</code> is root-owned; the repaired path is owned by 10001 and the resulting file has that UID. Adding a read-only root denies even that write. If touch succeeds in the wrong directory, check the effective UID and actual mode/mount. No chown is done on host files. End by explaining why the Compose publisher can write the explicitly mounted volume even when its root is read-only.</p>
+<details class="answer" data-object="disclosure" data-source="uid-transfer"><summary>Transfer: publisher becomes UID 10002 while reader stays 10001. What must be revisited?</summary><p>The publisher may lose write/search on the parent, and the reader cannot read a new 0600 file owned by 10002. Use deliberate directory ownership and a shared, least-privilege group/file mode, or retain one explicit owner and use the mount for write separation.</p></details>
+<p><strong>Evidence:</strong> numeric listings, denied paths, allowed file ownership and the distinction between DAC and read-only state. Next <a href="#DK12">make a worker stop without interrupting a unit</a>.</p>
+
+<p><a href="#tracker" data-track="DK11">Record evidence for DK11</a> · <a href="#DK12">Next: DK12 →</a></p>
+</article>
+<article id="DK12" data-lesson aria-labelledby="DK12-title">
+<header class="hero"><p class="eyebrow">DK12 / Week 3</p>
+<h2 id="DK12-title">PID 1 and signals</h2><p class="lede">Trace TERM, child reaping and the grace deadline. Compare exec, shell and init behavior using the C worker.</p></header>
+<nav class="sequence" aria-label="DK12 sequence"><a href="#DK11">← Previous: DK11</a><a href="#DK13">Next: DK13 →</a></nav>
+<p>If a worker is about to commit a two-second unit when it receives TERM, who can finish the unit? Docker stops the container by signaling its main process, waits for the grace period, then uses KILL if it is still running. Linux treats a PID namespace’s <strong>PID 1</strong> specially: default dispositions for signals are not a substitute for a handler. A shell used as PID 1 may fail to forward TERM to a child. A small <strong>init</strong> can forward signals and reap orphan children, but it cannot invent application-level draining.</p>
+<p>The C worker deliberately uses a handler that sets only a signal-safe flag. It forks a short-lived child for each unit, waits (retrying an interrupted wait), and reaps the child by collecting its exit status. After TERM during unit 1 it waits for that unit, logs <code>committed 1; child reaped</code>, then refuses to start a second unit and exits cleanly. The word “committed” is a synthetic log, not a storage transaction. A zero-second deadline makes KILL possible before the handler can complete. A signal caught just after the next unit's start check can still leave one in-flight unit; design the grace deadline for the longest in-flight work plus overhead.</p>
+<p>A <strong>zombie</strong> is an exited child whose status its parent has not collected; <code>waitpid</code> resolves that bookkeeping, not the lifetime of a running child. For process states and interruptions see <a href="../linux/05-linux-processes.html#9-signals-and-shutdown-behavior">signals on Linux</a>.</p>
+<h3 id="DK12-lab">Experiment · Observe drain versus forced exit</h3>
+<p>Eight minutes, repository root, Docker and reader base images. Predict what plain exec, a shell wrapper, an immediate deadline and <code>--init</code> do. The runner waits for the child’s beginning marker before sending the stop.</p>
+<pre tabindex="0"><code>bash labs/reader/runtime.sh signals</code></pre>
+<p>Expect the exec case to log both commit and drain, then status 0. The shell-background/wait form does not forward TERM and should hit the five-second deadline, confirmed as 137 without an OOM flag. The zero-deadline exec control also terminates 137, then <code>--init</code> with a five-second grace reaches the worker’s drain message. Lack of the drain marker in the exec recovery would falsify graceful termination even if status were 0. The script owns one reusable container name and removes it on any exit; work ends on its own after twelve units if not stopped.</p>
+<details class="answer" data-object="disclosure" data-source="signal-transfer"><summary>Transfer: a unit now takes seven seconds and the deadline is five. Will adding init fix it?</summary><p>No. It can deliver TERM correctly, but cannot extend the grace period or finish the unit. Bound/chunk work, implement safe retry, or set a measured deadline greater than the worst supported drain time.</p></details>
+<p><strong>Evidence:</strong> beginning and commit markers, graceful exit, forced exit without OOM, and init recovery. Next <a href="#DK13">distinguish an explicit kill from a resource kill</a>.</p>
+
+<p><a href="#tracker" data-track="DK12">Record evidence for DK12</a> · <a href="#DK13">Next: DK13 →</a></p>
+</article>
+<article id="DK13" data-lesson aria-labelledby="DK13-title">
+<header class="hero"><p class="eyebrow">DK13 / Week 3</p>
+<h2 id="DK13-title">Resource controls</h2><p class="lede">Limit CPU, memory and PIDs in one disposable service. Separate throttling, memory termination and explicit stop using measured evidence.</p></header>
+<nav class="sequence" aria-label="DK13 sequence"><a href="#DK12">← Previous: DK12</a><a href="#DK14">Next: DK14 →</a></nav>
+<p>Two objects exit 137. Did both exceed memory limits? An exit convention of 128 + signal number identifies SIGKILL here, not the reason for it. The <strong>cgroup v2</strong> controllers charge CPU time, memory and task counts to a group. CPU quota is time per scheduling period, so it can throttle work without killing it. The memory controller applies pressure then can terminate tasks if the hard limit cannot be met. The pids controller rejects creation of a new task (processes and threads) once the ceiling would be exceeded; it does not kill an existing process to make a slot.</p>
+<p><code>cpu.max</code> of <code>25000 100000</code> means 25,000 µs of group CPU time each 100,000 µs period: 0.25 CPU in steady contention. One busy loop over six wall seconds should get roughly 1.5 CPU seconds, not an exact guarantee because scheduling and startup vary. The memory case allocates 100,663,296 bytes (96 MiB) plus interpreter overhead. A 64 MiB hard cap with swap disabled cannot fit it; 160 MiB should under otherwise identical settings. Jitter and parent limits matter: distinguish cgroup-local counters and Docker’s OOM state from an application deciding to exit.</p>
+<h3 id="DK13-lab">Experiment · Same exit number, different cause</h3>
+<p>Seven minutes, root, Docker with cgroup v2 and disposable memory headroom. All jobs cap CPU, RAM and process count; no host workload is introduced.</p>
+<pre tabindex="0"><code>docker info --format 'cgroups={{.CgroupVersion}}'
+bash labs/reader/runtime.sh limits</code></pre>
+<p>Expect nonzero <code>nr_throttled</code> while the bounded busy loop exits 0, a “PID cap refused another task” marker, exit 137 with <code>oom=true</code> on 64 MiB, exactly 100663296 printed on recovery at 160 MiB, and exit 137 with <code>oom=false</code> on explicit stop. In the observed ARM64 run there were 61 throttled periods and approximately 1.53 CPU seconds; these are illustrative measurements, not acceptance thresholds. Exit 137 without the OOM flag in the allocation case falsifies the diagnosis. Inspect limits/cgroup availability rather than increasing allocations on an unknown host. The script cleans only its container and owned tag. See <a href="https://docs.docker.com/engine/containers/resource_constraints/">Docker CPU and memory controls</a>.</p>
+<details class="answer" data-object="disclosure" data-source="limits-transfer"><summary>Transfer: the pipeline gets slower, but memory is steady and throttled periods rise. What change should you test?</summary><p>Compare finish latency and CPU counters at the same input with a higher CPU quota. A larger hard memory cap isn't a test of the throttle hypothesis. Check whether throttling coincides with the latency rather than inferring cause from a single cumulative counter.</p></details>
+<p><strong>Evidence:</strong> quota, CPU counters, refusal, matched allocation at both caps and explicit-stop comparison. Next <a href="#DK14">trace a request across namespaces</a>.</p>
+
+<p><a href="#tracker" data-track="DK13">Record evidence for DK13</a> · <a href="#DK14">Next: DK14 →</a></p>
+</article>
+<article id="DK14" data-lesson aria-labelledby="DK14-title">
+<header class="hero"><p class="eyebrow">DK14 / Week 4</p>
+<h2 id="DK14-title">Networking</h2><p class="lede">Trace a request through a bridge, virtual interfaces, service DNS and the receiving socket. Compare container loopback with the service name.</p></header>
+<nav class="sequence" aria-label="DK14 sequence"><a href="#DK13">← Previous: DK13</a><a href="#DK15">Next: DK15 →</a></nav>
+<p>Why does <code>localhost:8080</code> fail in the verifier when it is healthy inside the reader? Each network namespace has its own interfaces, addresses, routes and listening sockets. In the bridge driver, a <strong>veth pair</strong> acts like a virtual cable: one interface appears inside the container, the peer connects to a software Ethernet bridge on the daemon host. The bridge forwards frames between its attached peers. Compose's project network gives services stable DNS names on that network; DNS returns an endpoint address, not a promise that a listener exists.</p>
+<figure id="DK14-diagram" data-object="topology" data-source="bridge-path">
+<strong>One TCP request across two network namespaces</strong>
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Reader and verifier network">
+<svg class="obj-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 186" role="img" aria-labelledby="d14-title d14-desc">
+<title id="d14-title">Container bridge path</title><desc id="d14-desc">Verifier resolves reader, then sends TCP via its virtual interface, bridge and reader interface to the listener. Each container has its own separate loopback.</desc>
+<defs><marker id="d14-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect x="8" y="25" width="190" height="126" rx="8"/><text x="26" y="53">Verifier namespace</text><text x="26" y="86">client → eth0</text><text x="26" y="128">lo: its own 127.0.0.1</text>
+<rect x="264" y="65" width="126" height="38" rx="5"/><text x="284" y="89">Linux bridge</text>
+<rect x="455" y="25" width="197" height="126" rx="8"/><text x="473" y="53">Reader namespace</text><text x="473" y="86">eth0 → TCP :8080</text><text x="473" y="128">lo: its own 127.0.0.1</text>
+<path d="M198 85 H261" marker-end="url(#d14-arrow)"/><path d="M391 85 H451" marker-end="url(#d14-arrow)"/>
+<text x="201" y="70">veth</text><text x="402" y="70">veth</text><text x="238" y="174">daemon-host forwarding path</text>
+</svg></div>
+<figcaption>DNS selects the reader address before the TCP path shown here. The drawing elides address resolution and return traffic. Neither local loopback crosses the bridge.</figcaption></figure>
+<p>Example: reader resolves to 172.22.0.2. The verifier opens a socket from an ephemeral source port to 172.22.0.2:8080. Its route selects the connected bridge subnet, the virtual link carries frames, and the reader’s network stack delivers them to an eligible listener. Verifier loopback goes to itself, even if the string <code>localhost</code> resolves correctly. Host publication and external routing are separate paths.</p>
+<h3 id="DK14-lab">Experiment · DNS and local loopback are different</h3>
+<p>Eight minutes, root, local Docker with cached BusyBox. The small built-in HTTP server serves only the synthetic file created inside one container. Predict whether 127.0.0.1 reaches that server from a peer. IPs in the output depend on the engine’s allocated subnet.</p>
+<pre tabindex="0"><code>(
+ n=dk14-$$-$RANDOM
+ docker network create --internal "$n" || exit
+ trap 'docker rm -f "$n" &gt;/dev/null 2&gt;&amp;1 || true; docker network rm "$n" &gt;/dev/null' EXIT
+ docker run -d --name "$n" --network "$n" --network-alias reader busybox:1.37 \
+   sh -c 'mkdir /www; echo route-ok &gt;/www/index.html; httpd -f -p 8080 -h /www' || exit
+ docker network inspect "$n" -f '{{json .Containers}}'
+ docker exec "$n" ip addr
+ docker run --rm --network "$n" busybox:1.37 sh -c 'nslookup reader; wget -T 3 -qO- http://127.0.0.1:8080/'
+ docker run --rm --network "$n" busybox:1.37 wget -T 3 -O- http://reader:8080/
+)</code></pre>
+<p>Expect a DNS answer for reader, refusal on peer loopback, and <code>route-ok</code> after using reader’s name. <code>ip addr</code> shows the local interface and network address but not native host links from a Mac. If the name resolves to an address not listed for that service, check network membership and aliases. If startup races the client, repeat after verifying the reader log/state; allow only three seconds per fetch. The trap removes only the reader and network.</p>
+<details class="answer" data-object="disclosure" data-source="bridge-transfer"><summary>Transfer: old reader IP stops responding after recreation; the name still works. Why?</summary><p>Recreation can attach a new endpoint address. Network-scoped DNS advertises the current endpoint; clients that pinned an old address bypass that update. A long-lived connection or cached record still needs reconnection behavior.</p></details>
+<p><strong>Evidence:</strong> reader IP and interface, name lookup, peer failure and named recovery. Next <a href="#DK15">change only the receiving socket or port</a>.</p>
+
+<p><a href="#tracker" data-track="DK14">Record evidence for DK14</a> · <a href="#DK15">Next: DK15 →</a></p>
+</article>
+<article id="DK15" data-lesson aria-labelledby="DK15-title">
+<header class="hero"><p class="eyebrow">DK15 / Week 4</p>
+<h2 id="DK15-title">Ports and reachability</h2><p class="lede">Distinguish bind address, EXPOSE, internal ports and host publication. Reproduce successful DNS with a refused connection.</p></header>
+<nav class="sequence" aria-label="DK15 sequence"><a href="#DK14">← Previous: DK14</a><a href="#DK16">Next: DK16 →</a></nav>
+<p>How can DNS be correct and a health probe green while a peer gets “connection refused”? The server <strong>bind address</strong> selects local addresses eligible for a listening socket. A listener at <code>127.0.0.1:8080</code> accepts connections addressed to the reader’s own loopback, not its bridge address. Binding to <code>0.0.0.0:8080</code> makes the IPv4 socket eligible on all local IPv4 addresses. <code>EXPOSE 8080</code> is image metadata, not a listener, packet filter or published mapping.</p>
+<p><strong>Publication</strong> creates a host-side forwarding path such as host loopback port 49152 to container 8080. A peer on the same bridge still dials container 8080, not 49152. On Desktop publication crosses the Desktop boundary to the client host; on a remote daemon the published port belongs to that host. Do not use blanket publication for this service. The optional host route below chooses a random loopback host port and binds no public interface; <a href="https://docs.docker.com/engine/network/port-publishing/">Docker port publication documentation</a> covers platform and version caveats.</p>
+<h3 id="DK15-lab">Experiment · Change only the listener, then publish</h3>
+<p>Eight minutes from the root on your local engine; BusyBox and curl. Predict what changes between the same DNS name when the socket is bound only to loopback then wildcard. IPv4 loopback publication requires Docker 28 or newer for this lab.</p>
+<pre tabindex="0"><code>(
+ n=dk15-$$-$RANDOM
+ docker network create "$n" || exit
+ trap 'docker rm -f "$n" &gt;/dev/null 2&gt;&amp;1 || true; docker network rm "$n" &gt;/dev/null' EXIT
+ serve() {
+   docker run --name "$n" -d --network "$n" --network-alias reader "$@" busybox:1.37 \
+     sh -c "mkdir /www; echo reachable &gt;/www/index.html; httpd -f -p $bind:8080 -h /www"
+ }
+ bind=127.0.0.1 serve
+ docker exec "$n" wget -T 3 -qO- http://127.0.0.1:8080/
+ docker run --rm --network "$n" busybox:1.37 sh -c 'nslookup reader; wget -T 3 -O- http://reader:8080/'
+ docker rm -f "$n"
+ bind=0.0.0.0 serve -p 127.0.0.1::8080
+ docker run --rm --network "$n" busybox:1.37 wget -T 3 -qO- http://reader:8080/
+ port=$(docker port "$n" 8080/tcp)
+ curl --fail --max-time 3 "http://$port/"
+)</code></pre>
+<p>Internal loopback gives <code>reachable</code>, peer DNS resolves but TCP is refused, wildcard accepts peer requests, and host curl succeeds at a variable <code>127.0.0.1:PORT</code>. If DNS fails, the experiment has not reached the bind test. If host curl fails but peer succeeds, inspect publication and ask where the daemon is before changing the application. Only the lab container/network are removed.</p>
+<details class="answer" data-object="disclosure" data-source="port-transfer"><summary>Transfer: map 9000 to 8080. Which port belongs in the verifier’s service URL?</summary><p>8080. Peers use the service address and listener. 9000 belongs to a client using the published host route. Publishing differently does not change where Python binds.</p></details>
+<p><strong>Evidence:</strong> successful DNS, refused peer, wildcard recovery and allocated host port. Next <a href="#DK16">give the topology a repeatable Compose contract</a>.</p>
+
+<p><a href="#tracker" data-track="DK15">Record evidence for DK15</a> · <a href="#DK16">Next: DK16 →</a></p>
+</article>
+<article id="DK16" data-lesson aria-labelledby="DK16-title">
+<header class="hero"><p class="eyebrow">DK16 / Week 4</p>
+<h2 id="DK16-title">Compose</h2><p class="lede">Wire a reader and a verifier with isolated networking, configuration, volumes and a bounded one-shot job. Inspect the resolved configuration.</p></header>
+<nav class="sequence" aria-label="DK16 sequence"><a href="#DK15">← Previous: DK15</a><a href="#DK17">Next: DK17 →</a></nav>
+<p>What does Compose give you beyond a Bash loop of <code>docker run</code>? It resolves a project description into a desired set of objects, their names, configuration, dependencies, network and volumes. The default project network here is internal; the verifier and reader share its DNS, while the publisher has no network and receives only a writable mount. Profiles let us opt into jobs without making them long-running services. Compose does not build or select a candidate on behalf of this lab: the runner builds the tag once, or you supply an already-loaded <code>LAB_IMAGE</code> and it uses pull policy never.</p>
+<p>Follow one launch: the Compose CLI expands <code>${REPORT:-good}</code> before container creation; the effective value reaches Python’s environment. A named project yields a volume such as <code>dkreader-…_reports</code>. Reader attaches it read-only, publisher read/write. A verifier run uses an ephemeral container joining the project network and naming reader, then exits after bounded HTTP and checker I/O. The <code>--no-deps</code> flag is safe in this runner only because <code>up --wait</code> already waited for the reader; by itself it skips dependency startup. JSON/quiet config validation checks the plan, not the health or contents of a running service.</p>
+<h3 id="DK16-lab">Experiment · Compare planned and realized wiring</h3>
+<p>Ten minutes from repository root. Docker with BuildKit, Compose plugin supporting <code>up --wait</code>, local engine. Predict whether changing REPORT changes YAML syntax, payload, or both. The first two commands only render configuration.</p>
+<pre tabindex="0"><code>docker compose -f labs/reader/compose.yaml --profile checks config --quiet
+REPORT=duplicate docker compose -f labs/reader/compose.yaml --profile checks config
+bash labs/reader/run.sh</code></pre>
+<p>Rendered config shows REPORT duplicate, internal networking, no published ports, a read-only volume in reader and writable in publisher, and the verifier's command/dependency. The runner passes a duplicate config that still validates, then detects invalid records live. Recovery must produce HTTP 200 and <code>complete</code>; config success without the verifier result falsifies any claim that rendering proves correctness. Project prefixes, container names and times vary. The script owns the isolated project and cleans it; don't use global cleanup commands.</p>
+<details class="answer" data-object="disclosure" data-source="compose-transfer"><summary>Transfer: a teammate runs Compose with no checks profile and doesn't see a verifier service running. Is that a bug?</summary><p>No. The verifier is a one-shot check, not a daemon. Enable its profile or target it explicitly, ensure the reader dependency is up, and judge it by the process result and evidence rather than a persistent container.</p></details>
+<p><strong>Evidence:</strong> resolved service and mount contracts, healthy reader, bounded verifier result, duplicate and recovery. Next <a href="#DK17">separate availability, correctness and freshness</a>.</p>
+
+<p><a href="#tracker" data-track="DK16">Record evidence for DK16</a> · <a href="#DK17">Next: DK17 →</a></p>
+</article>
+<article id="DK17" data-lesson aria-labelledby="DK17-title">
+<header class="hero"><p class="eyebrow">DK17 / Week 4</p>
+<h2 id="DK17-title">Health and recovery</h2><p class="lede">Compare startup order, health conditions and restart policies. Demonstrate valid HTTP with invalid records and prove independent recovery.</p></header>
+<nav class="sequence" aria-label="DK17 sequence"><a href="#DK16">← Previous: DK16</a><a href="#DK18">Next: DK18 →</a></nav>
+<p>The health probe is green and the request returns 200. Why would the buyer still count a miss? Startup order means “started before”; a health condition means a separate check recently succeeded. Here <code>/health</code> tests that a process can serve HTTP inside its own network namespace. It does not consult report data. The verifier requests <code>/batch</code> from a different container, bounds the response, and invokes a byte checker only after a successful fetch. An unhealthy running container does not automatically restart just because a Docker health check failed. A restart policy concerns process exits; neither changes corrupt input unless the recovery action changes that input.</p>
+<p>A delivery <strong>opportunity</strong> is (source, scheduled UTC interval). At 08:10 the interval starting then is due strictly before 08:20. A result visible at 08:19:59 and correct passes; visibility at 08:20:00 misses even if the bytes are perfect. A retry uses the same key, gains a new attempt ID, and cannot add another denominator slot. Across 4,320 intervals a 99.5% target tolerates at most floor(4320 × .005) = 21 misses. With 21, 4,299/4,320 ≈ 99.514%; with 22, 4,298/4,320 ≈ 99.491%. An exact-count rule avoids rounded-dashboard errors.</p>
+<p>Content deduplication at the delivery boundary is separate from validating the three IDs. A database can enforce one row per <em>opportunity</em> under a unique constraint. An equal replay can be reported as already applied; a conflict is the same key with different data and requires investigation. The SQLite exercise keeps ten distinct slots and amounts 1 through 10, checks three equal retries and one conflict, and observes count 10 and sum 55. It does not assert freshness; there is no independent visibility timestamp in that fixture.</p>
+<h3 id="DK17-lab">Experiment · Green but wrong, then independently recover</h3>
+<p>Ten minutes from repository root with Docker/Compose and Python 3.10+. Predict the verifier sequence and first failed boundary for each case. The replay is a local SQL experiment, not a live delivery pass.</p>
+<pre tabindex="0"><code>bash labs/reader/run.sh
+python3 labs/reader/replay.py</code></pre>
+<p>The first five verifier statuses must be <strong>0, 1, 0, 2, 0</strong>. Duplicate still gives HTTP 200; stderr identifies duplicate 102 and missing 103. Wrong port is a connection refusal, before HTTP. A failing check without the expected cause is not this experiment. The replay prints <code>10 accepted keys; sum=55; 3 equal replays and 1 conflict</code>. If the recovered verifier doesn't print <code>complete</code> or the conflict adds another row, the proposed recovery is falsified. Runner resources are scoped; SQLite lives in memory. See <a href="https://docs.docker.com/compose/how-tos/startup-order/">Compose health-conditioned startup</a>.</p>
+<details class="answer" data-object="disclosure" data-source="freshness-transfer"><summary>Transfer: 20 corrupted reports, one unavailable, and one valid 08:10 report first seen at 08:20. Is that within budget?</summary><p>No. Assuming distinct opportunities these are 22 misses. Retrying the last one does not add a slot or make the first visible timestamp earlier. An independent observer needs interval identity and visibility time in addition to validating bytes.</p></details>
+<p><strong>Evidence:</strong> five statuses and their failure causes, SQL count/sum, strict deadline classification and 21/22 calculation. Next <a href="#DK18">assemble a causal troubleshooting trace</a>.</p>
+
+<p><a href="#tracker" data-track="DK17">Record evidence for DK17</a> · <a href="#DK18">Next: DK18 →</a></p>
+</article>
+<article id="DK18" data-lesson aria-labelledby="DK18-title">
+<header class="hero"><p class="eyebrow">DK18 / Week 5</p>
+<h2 id="DK18-title">Troubleshooting</h2><p class="lede">Correlate logs, inspect, events, stats, exit status and process state. Map the evidence to Pod, Service, probe and Job behavior.</p></header>
+<nav class="sequence" aria-label="DK18 sequence"><a href="#DK17">← Previous: DK17</a><a href="#DK19">Next: DK19 →</a></nav>
+<p>When logs say HTTP 200 but the delivery is missing, which evidence tells you to stop investigating TCP? Troubleshooting is a sequence of falsifiable hypotheses. Capture the time and target identity first; otherwise a healthy replacement can be mistaken for the failed object. Correlate <strong>inspect</strong> (resolved config and stored state), <strong>events</strong> (transitions such as start/die/health), <strong>logs</strong> (application claims), <strong>stats</strong> (sampled resource accounting) and <strong>top</strong> (live processes). Attribute the first failed boundary. No single source proves every layer.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Evidence to Kubernetes mapping"><table><thead><tr><th scope="col">Boundary</th><th scope="col">Docker evidence</th><th scope="col">Kubernetes equivalent</th></tr></thead><tbody>
+<tr><td>Did it start?</td><td>Inspect state/error, events, top</td><td>Pod status and container state, events</td></tr>
+<tr><td>Can a peer reach it?</td><td>DNS lookup, port/bind check, peer fetch</td><td>Service DNS/ports, EndpointSlices, peer fetch</td></tr>
+<tr><td>Ready to receive traffic?</td><td>Reader health signal, not policy itself</td><td>Readiness membership; distinct from liveness restart</td></tr>
+<tr><td>Did verification finish?</td><td>One-shot verifier output/status</td><td>Job Complete/Failed, Pod termination and logs</td></tr>
+<tr><td>Was it the right interval?</td><td>Independent visibility record</td><td>Same application-level observer; not a Pod condition</td></tr>
+</tbody></table></div>
+<p>For a duplicate trace: inspect says running and healthy; top shows Python, stats is a snapshot, logs show the request reached Python and got 200. Verifier exit 1 with “duplicate 102” narrows the first failed boundary to content rather than resources, DNS or readiness. Fixing the duplicate and rerunning the verifier is positive evidence; seeing the replacement healthy is not sufficient. Conversely a Pod can get readiness 200 but its Service route may have a mismatched port or selector. Check actual endpoint addresses rather than treating readiness and routing as identical.</p>
+<h3 id="DK18-lab">Experiment · Compose trace and a dedicated Job</h3>
+<p>Eight minutes for Compose, another ten or more for Minikube from repository root. Compose needs Docker/BuildKit; the optional live Job needs Minikube, Python 3.10+, network for cluster images, and a disposable engine with at least two CPUs/available memory for a 2.2 GiB node. Do not use a shared Kubernetes context. The Docker driver provisions a privileged local node as infrastructure; the reader and verifier workloads are not privileged. Skip this opt-in exercise on hosts where local node provisioning is not allowed. Predict which evidence can still be green in the duplicate case.</p>
+<pre tabindex="0"><code>bash labs/reader/evidence.sh
+bash labs/reader/minikube.sh</code></pre>
+<p>Compose prints running/healthy, the process and current resource view, HTTP 200 and verifier=1 with duplicate, then recovered <code>complete</code>. If it failed before HTTP or stats shows a killed process, this is a different trace. The Minikube script makes a unique profile and kubeconfig, loads the image into the node’s containerd store, checks its image-config identity, waits for Deployment readiness and runs a separate Job with zero Pod retries and a deadline. The Job waits up to 25 seconds for its own Service DNS lookup, then executes the same content verifier once; a DNS preflight is not a content test. Expect HTTP 200 plus <code>complete</code> and image evidence for both Pods. With no node image or a failed readiness check, stop and report that boundary; don't use a remote cluster as a fallback. Both runners clean only their own resources. See <a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Job conditions and deadlines</a> and <a href="../k8s-learn/modules/control-loop/linux-and-containers/index.html#practice">the sibling container-to-node exercises</a>.</p>
+<details class="answer" data-object="disclosure" data-source="triage-transfer"><summary>Transfer: Pod readiness is green, but Service peer requests time out. Which observation comes next?</summary><p>Check Service selectors, EndpointSlices and port/targetPort, then query the selected endpoint from a peer in the lab. If direct Pod access works, investigate the Service path before changing the process or adding liveness restarts.</p></details>
+<p><strong>Evidence:</strong> time-ordered process/config/health/events/logs trace, verifier 1 and 0, and (when live) Job result plus node identity. Next <a href="#DK19">transport that candidate without rebuilding it</a>.</p>
+
+<p><a href="#tracker" data-track="DK18">Record evidence for DK18</a> · <a href="#DK19">Next: DK19 →</a></p>
+</article>
+<article id="DK19" data-lesson aria-labelledby="DK19-title">
+<header class="hero"><p class="eyebrow">DK19 / Week 7</p>
+<h2 id="DK19-title">Registries and delivery</h2><p class="lede">Compare tags, manifests, image IDs and digests. Record, transport and verify an immutable candidate. Preserve a rollback target.</p></header>
+<nav class="sequence" aria-label="DK19 sequence"><a href="#DK18">← Previous: DK18</a><a href="#DK20">Next: DK20 →</a></nav>
+<p>“Deploy the tag we tested” sounds precise until two builds publish to it. A <strong>tag</strong> is a mutable name. A registry <strong>manifest digest</strong> names a specific manifest and therefore its referenced config and layers. An index digest names the platform selection structure; the chosen child has its own digest. An engine’s <strong>image ID</strong> instead identifies a locally stored object and can represent different image metadata across store implementations. Do not assume it equals the registry manifest digest (or a Kubernetes runtime's image ID). The minikube script explicitly compares the archive config digest with the node's config digest.</p>
+<p>For this lab the handoff is an offline archive rather than a registry. CI job A builds once, saves its archive, writes image ID/platform/tag and computes hashes for bytes in transit. Job B obtains that same artifact from the same workflow run, verifies the manifest of files against computed checksums before loading, confirms local identity/platform, and runs the same verifier without a build. The checksums detect corruption and unintended swaps against a retained expected manifest; they do not authenticate an actor who can replace both archive and checksum. Restrict who can produce the artifact and use signed provenance when crossing trust boundaries. See <a href="https://docs.github.com/en/actions/tutorials/store-and-share-data">CI artifact handoff</a>.</p>
+<p>Release 18 could point to manifest D18 while 17 points to D17. If 18 fails verification, rollback means selecting retained D17, not rebuilding the previous Dockerfile at today’s base tags. Keep the predecessor’s artifact/metadata and validate runtime configuration, schema compatibility and outstanding reports before switching. A successful archive import alone does not prove the running object passed.</p>
+<h3 id="DK19-lab">Experiment · Accept one archive, reject a changed receipt</h3>
+<p>Twelve minutes from repository root, local Docker/Compose/Buildx, Bash and <code>shasum</code>. Use your own artifacts only: archive load imports executable content. Predict at which boundary a changed receipt will be rejected. The directory is scratch; retain a trusted separate copy in real release work.</p>
+<pre tabindex="0"><code>(
+ scratch=$(mktemp -d); rollback="$scratch/rollback"; candidate="$scratch/candidate"
+ trap 'if test -f "$rollback/identity"; then docker image rm "$(tail -n 1 "$rollback/identity")" &gt;/dev/null 2&gt;&amp;1 || true; fi; rm -rf "$scratch"' EXIT
+ bash labs/reader/handoff.sh pack "$rollback" || exit
+ cat "$rollback/identity"
+ cp -R "$rollback" "$candidate"
+ printf '\n' &gt;&gt; "$candidate/identity"
+ if bash labs/reader/handoff.sh check "$candidate"; then echo 'unexpected acceptance'; exit 1; fi
+ bash labs/reader/handoff.sh check "$rollback"
+)</code></pre>
+<p>The negative control fails at the byte comparison without loading. Switching to the untouched rollback archive makes it load, then isolated Compose verification runs. The lab models corruption of the handoff copy, not a distinct newly built release; real rollbacks retain separate versioned candidates. An architecture or image-ID mismatch should stop the handoff before deployment; an available matching tag alone cannot falsify that mismatch. Tag, digests and architecture vary with platform/build. Keep an older verified archive as rollback, remove only the experiment image and directory.</p>
+<details class="answer" data-object="disclosure" data-source="handoff-transfer"><summary>Transfer: the archive receipt matches but the artifact came from an untrusted job. Ship it?</summary><p>No. Matching checksums only show consistency with the receipt. Establish artifact producer identity and policy, verify trusted provenance for the candidate, then run the same tests on that candidate’s deployment platform.</p></details>
+<p><strong>Evidence:</strong> receipt, corrupted comparison failure, recovered identity and verification without rebuild. Next <a href="#DK20">decide whether the candidate is allowed to run</a>.</p>
+
+<p><a href="#tracker" data-track="DK19">Record evidence for DK19</a> · <a href="#DK20">Next: DK20 →</a></p>
+</article>
+<article id="DK20" data-lesson aria-labelledby="DK20-title">
+<header class="hero"><p class="eyebrow">DK20 / Week 8</p>
+<h2 id="DK20-title">Runtime hardening and provenance</h2><p class="lede">Run non-root with a read-only root filesystem, minimal capabilities and explicit writable paths. Review dependencies, SBOM, scan evidence and image verification.</p></header>
+<nav class="sequence" aria-label="DK20 sequence"><a href="#DK19">← Previous: DK19</a><a href="#tracker">Review evidence →</a></nav>
+<p>When functionality passes, what still needs to be true before deployment? Run the application with only the authorities it uses. A numeric non-root UID reduces discretionary file access. Drop Linux <strong>capabilities</strong> (privileges split out of root), prevent escalation with no-new-privileges, keep the default syscall filter, and use a read-only root. Declare writable state explicitly and scope it per producer. Reject privileged mode, shared host networking and an in-container Engine socket: those collapse important boundaries regardless of the app UID. This is defense in depth, not a proof of perfect isolation.</p>
+<p>In our runtime the reader never needs to write either <code>/lab</code> or <code>/reports</code>. Both attempts fail, while verification still passes. Only the publisher has a read/write volume, without service-network access. No package manager or GCC is needed by the reader at runtime even though the digest-pinned GCC base built the C program. Rotating a base digest deliberately changes the transitive contents; pinning it does not keep it patched. The <strong>SBOM</strong> (software bill of materials) inventories components, but tooling may miss statically linked or application-specific components, so document GCC/glibc linkage and Python source explicitly. A vulnerability report combines inventory and an advisory database; it is a dated measurement, not a permanent guarantee.</p>
+<p><strong>Provenance</strong> describes who built the artifact and from what inputs. An attestation must be tied to the subject digest and checked against a trusted builder/identity policy. An unsigned claim or a clean scan for a different digest is not release evidence. For example, a scan on candidate A reports one high-severity parser issue with a fix and one low issue with no fix. Under a “reject unfixed-by-us high issues with an available vendor fix” policy, A is blocked. Upgrade and build B, record its distinct digest, rescan B and rerun the independent checker. Retain A only if rollback policy explicitly allows it, otherwise choose the previous still-eligible version. See <a href="https://docs.docker.com/build/metadata/attestations/">SBOM and build provenance attestations</a>.</p>
+<h3 id="DK20-lab">Experiment · Prove the runtime restriction and review evidence</h3>
+<p>Ten minutes from repository root, Docker/Compose and Python 3.10+. Predict whether permission failures stop the reader. Inspect the clearly synthetic scan receipt to practice a release decision; it is not evidence of a real scan. For a live inventory, use the optional already-installed Docker Scout plugin only with local synthetic material and no sign-in/payments.</p>
+<pre tabindex="0"><code>bash labs/reader/run.sh
+python3 -m json.tool labs/reader/fixtures/scan-example.json
+(
+ t=dk20-$$-$RANDOM:lab
+ docker build -t "$t" labs/reader || exit
+ trap 'docker image rm "$t" &gt;/dev/null' EXIT
+ docker image inspect "$t" -f '{{.Id}} {{.Config.User}} {{.Os}}/{{.Architecture}}'
+ docker run --rm --network none "$t" dpkg-query -W
+ # Optional, if installed and usable without credentials:
+ docker scout sbom --format spdx "local://$t"
+)</code></pre>
+<p>Expect UID/GID 10001, a zero effective-capability mask, no-new-privileges set, denied writes with a read-only filesystem error, and the legitimate publisher and verifier succeeding. If any denied write succeeds, fail runtime acceptance; if verification fails on the hardened config, repair the specific required path rather than granting general write access. The synthetic receipt requires blocking candidate A; the real local package inventory will differ and is not by itself a scan. A real <a href="https://docs.docker.com/reference/cli/docker/scout/cves/">Scout vulnerability check</a> needs the advisory source and may require authentication; record missing scan/signature evidence as unknown. Clean only the lab-owned resources; keep your notes.</p>
+<details class="answer" data-object="disclosure" data-source="hardening-transfer"><summary>Transfer: you receive a clean report for the same tag and yesterday’s digest. What must be rechecked?</summary><p>Resolve today’s deployed digest and architecture, match the scan subject and timestamp, and verify provenance against trusted policy. For new bytes you need new evidence, not just yesterday’s signed status. Finally run the content verifier and check interval freshness independently.</p></details>
+<p><strong>Evidence:</strong> image identity and user, failed writes, successful allowed path, inventory/scan subject and gaps, rollback target. <a href="#capstone">Assemble your capstone evidence</a>; distinguish runtime assertions from inventory, vulnerability analysis and independent freshness.</p>
+
+<p><a href="#tracker" data-track="DK20">Record evidence for DK20</a> · <a href="#tracker">Review evidence →</a></p>
+</article>
+<section id="capstone"><h2>Capstone · The green service with the wrong report</h2>
+<p>Work from a clean checkout on your lab engine. Capture the first failed boundary and recovery for each stage, not just a green terminal summary.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Capstone evidence"><table>
+<thead><tr><th scope="col">Stage</th><th scope="col">Do</th><th scope="col">Accept only when</th></tr></thead>
+<tbody>
+<tr><td>Image</td><td><a href="#DK06-lab">Build and check the fixture</a></td><td>Good 0, malformed 1 with causes, I/O 2.</td></tr>
+<tr><td>State</td><td><a href="#DK10-lab">Publish and recreate</a></td><td>Duplicate is rejected; reader still sees previous verified data.</td></tr>
+<tr><td>Runtime</td><td><a href="#DK12-lab">Stop during a unit</a> and <a href="#DK13-lab">change one limit</a></td><td>Commit/reap/drain trace and different causes for the same 137.</td></tr>
+<tr><td>Network</td><td><a href="#DK17-lab">Run the Compose verifier</a></td><td>0, 1, 0, 2, 0; incorrect payload and unreachable endpoint do not look the same.</td></tr>
+<tr><td>Handoff</td><td><a href="#DK18-lab">Run a node Job</a> and <a href="#DK19-lab">consume the archive</a></td><td>Platform and image identity retained; tampered receipt rejected; verified candidate reused without rebuild.</td></tr>
+</tbody></table></div>
+<p>Finish by designing an independent freshness record: for each source/UTC slot include the first externally observable time, checker result and attempt ID. Explain how you would prove the 21-versus-22 budget boundary without counting retries twice. The teaching service has no production scheduler, independent freshness observer or SLO enforcement; contrast this design task with actual lab evidence.</p>
+</section>
+<section id="tracker"><h2>Evidence notebook</h2><p>Keep your own evidence. “Live observed” is a self-report, not an automated pass. Record simulations separately. Export and copy the JSON before moving this file or changing browsers.</p>
+<noscript><p>The lessons remain readable. Enable JavaScript to use the tracker.</p></noscript>
+<form id="notebook" hidden>
+<label>Lesson <select id="record"><option>DK01</option><option>DK02</option><option>DK03</option><option>DK04</option><option>DK05</option><option>DK06</option><option>DK07</option><option>DK08</option><option>DK09</option><option>DK10</option><option>DK11</option><option>DK12</option><option>DK13</option><option>DK14</option><option>DK15</option><option>DK16</option><option>DK17</option><option>DK18</option><option>DK19</option><option>DK20</option></select></label>
+<label><input type="checkbox" id="complete"> Reasoning and evidence checklist complete</label>
+<label>Experiment <select id="lab-status"><option value="">Not run</option><option value="simulated">Simulated</option><option value="live">Live observed</option><option value="blocked">Blocked</option></select></label>
+<label>Notes and evidence <textarea id="notes" maxlength="10000" rows="5"></textarea></label>
+<label>Backup JSON (copy exported text to a file, or paste a backup here) <textarea id="backup" rows="5" spellcheck="false" maxlength="1500000"></textarea></label>
+<button type="button" id="export">Export JSON</button>
+<button type="button" id="import">Import JSON and replace notebook</button>
+</form><p id="message" role="status"></p>
+</section>
+</main></div>
+</body></html>

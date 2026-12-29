@@ -1,0 +1,191 @@
+[
+  {
+    "name": "theme toggles",
+    "steps": [
+      {
+        "op": "fill",
+        "selector": "#theme",
+        "value": "dark"
+      },
+      {
+        "op": "attribute",
+        "selector": "html",
+        "name": "data-theme",
+        "value": "dark"
+      },
+      {
+        "op": "fill",
+        "selector": "#theme",
+        "value": "light"
+      },
+      {
+        "op": "attribute",
+        "selector": "html",
+        "name": "data-theme",
+        "value": "light"
+      }
+    ]
+  },
+  {
+    "name": "resume follows completed DK01 to orientation preview",
+    "steps": [
+      {
+        "op": "attribute",
+        "selector": "#resume",
+        "name": "href",
+        "value": "#DK01-lab"
+      },
+      {
+        "op": "click",
+        "selector": "[data-track=DK01]"
+      },
+      {
+        "op": "value",
+        "selector": "#record",
+        "value": "DK01"
+      },
+      {
+        "op": "fill",
+        "selector": "#notes",
+        "value": "Darwin ARM64 \u2192 Linux ARM64"
+      },
+      {
+        "op": "click",
+        "selector": "#complete"
+      },
+      {
+        "op": "attribute",
+        "selector": "#resume",
+        "name": "href",
+        "value": "#DK04-lab"
+      },
+      {
+        "op": "click",
+        "selector": "#complete"
+      },
+      {
+        "op": "fill",
+        "selector": "#notes",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "lesson anchor and transfer disclosure",
+    "steps": [
+      {
+        "op": "click",
+        "selector": ".primary"
+      },
+      {
+        "op": "attribute",
+        "selector": "#DK01",
+        "name": "aria-labelledby",
+        "value": "DK01-title"
+      },
+      {
+        "op": "click",
+        "selector": "#DK01 details.answer summary"
+      },
+      {
+        "op": "visible",
+        "selector": "#DK01 details.answer p",
+        "value": true
+      }
+    ]
+  },
+  {
+    "name": "JSON backup round trip and rejection",
+    "steps": [
+      {
+        "op": "fill",
+        "selector": "#backup",
+        "value": "{\"version\": 1, \"theme\": \"light\", \"lessons\": {\"DK01\": {\"complete\": true, \"lab\": \"simulated\", \"notes\": \"simulation only\"}}}"
+      },
+      {
+        "op": "click",
+        "selector": "#import"
+      },
+      {
+        "op": "text",
+        "selector": "#message",
+        "value": "Progress imported"
+      },
+      {
+        "op": "value",
+        "selector": "#lab-status",
+        "value": "simulated"
+      },
+      {
+        "op": "click",
+        "selector": "#export"
+      },
+      {
+        "op": "value",
+        "selector": "#backup",
+        "value": "{\n  \"version\": 1,\n  \"theme\": \"light\",\n  \"lessons\": {\n    \"DK01\": {\n      \"complete\": true,\n      \"lab\": \"simulated\",\n      \"notes\": \"simulation only\"\n    }\n  }\n}"
+      },
+      {
+        "op": "fill",
+        "selector": "#backup",
+        "value": "{\"version\":1,\"theme\":\"light\",\"lessons\":{\"DK99\":{}}}"
+      },
+      {
+        "op": "click",
+        "selector": "#import"
+      },
+      {
+        "op": "text",
+        "selector": "#message",
+        "value": "Invalid progress JSON"
+      },
+      {
+        "op": "value",
+        "selector": "#notes",
+        "value": "simulation only"
+      },
+      {
+        "op": "fill",
+        "selector": "#backup",
+        "value": "{\"version\":1,\"theme\":\"\",\"lessons\":{}}"
+      },
+      {
+        "op": "click",
+        "selector": "#import"
+      }
+    ]
+  },
+  {
+    "name": "contents and week selection",
+    "steps": [
+      {
+        "op": "fill",
+        "selector": "#week",
+        "value": "2"
+      },
+      {
+        "op": "attribute",
+        "selector": "nav [data-week=\"1\"]",
+        "name": "hidden",
+        "value": ""
+      },
+      {
+        "op": "attribute",
+        "selector": "nav [data-week=\"2\"]",
+        "name": "hidden",
+        "value": null
+      },
+      {
+        "op": "fill",
+        "selector": "#week",
+        "value": ""
+      },
+      {
+        "op": "attribute",
+        "selector": "nav [data-week=\"1\"]",
+        "name": "hidden",
+        "value": null
+      }
+    ]
+  }
+]

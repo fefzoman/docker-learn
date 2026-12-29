@@ -1,0 +1,31 @@
+<p>Why does <code>localhost:8080</code> fail in the verifier when it is healthy inside the reader? Each network namespace has its own interfaces, addresses, routes and listening sockets. In the bridge driver, a <strong>veth pair</strong> acts like a virtual cable: one interface appears inside the container, the peer connects to a software Ethernet bridge on the daemon host. The bridge forwards frames between its attached peers. Compose's project network gives services stable DNS names on that network; DNS returns an endpoint address, not a promise that a listener exists.</p>
+<figure id="DK14-diagram" data-object="topology" data-source="bridge-path">
+<strong>One TCP request across two network namespaces</strong>
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Reader and verifier network">
+<svg class="obj-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 186" role="img" aria-labelledby="d14-title d14-desc">
+<title id="d14-title">Container bridge path</title><desc id="d14-desc">Verifier resolves reader, then sends TCP via its virtual interface, bridge and reader interface to the listener. Each container has its own separate loopback.</desc>
+<defs><marker id="d14-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect x="8" y="25" width="190" height="126" rx="8"/><text x="26" y="53">Verifier namespace</text><text x="26" y="86">client → eth0</text><text x="26" y="128">lo: its own 127.0.0.1</text>
+<rect x="264" y="65" width="126" height="38" rx="5"/><text x="284" y="89">Linux bridge</text>
+<rect x="455" y="25" width="197" height="126" rx="8"/><text x="473" y="53">Reader namespace</text><text x="473" y="86">eth0 → TCP :8080</text><text x="473" y="128">lo: its own 127.0.0.1</text>
+<path d="M198 85 H261" marker-end="url(#d14-arrow)"/><path d="M391 85 H451" marker-end="url(#d14-arrow)"/>
+<text x="201" y="70">veth</text><text x="402" y="70">veth</text><text x="238" y="174">daemon-host forwarding path</text>
+</svg></div>
+<figcaption>DNS selects the reader address before the TCP path shown here. The drawing elides address resolution and return traffic. Neither local loopback crosses the bridge.</figcaption></figure>
+<p>Example: reader resolves to 172.22.0.2. The verifier opens a socket from an ephemeral source port to 172.22.0.2:8080. Its route selects the connected bridge subnet, the virtual link carries frames, and the reader’s network stack delivers them to an eligible listener. Verifier loopback goes to itself, even if the string <code>localhost</code> resolves correctly. Host publication and external routing are separate paths.</p>
+<h3 id="@ID@-lab">Experiment · DNS and local loopback are different</h3>
+<p>Eight minutes, root, local Docker with cached BusyBox. The small built-in HTTP server serves only the synthetic file created inside one container. Predict whether 127.0.0.1 reaches that server from a peer. IPs in the output depend on the engine’s allocated subnet.</p>
+<pre tabindex="0"><code>(
+ n=dk14-$$-$RANDOM
+ docker network create --internal "$n" || exit
+ trap 'docker rm -f "$n" &gt;/dev/null 2&gt;&amp;1 || true; docker network rm "$n" &gt;/dev/null' EXIT
+ docker run -d --name "$n" --network "$n" --network-alias reader busybox:1.37 \
+   sh -c 'mkdir /www; echo route-ok &gt;/www/index.html; httpd -f -p 8080 -h /www' || exit
+ docker network inspect "$n" -f '{{json .Containers}}'
+ docker exec "$n" ip addr
+ docker run --rm --network "$n" busybox:1.37 sh -c 'nslookup reader; wget -T 3 -qO- http://127.0.0.1:8080/'
+ docker run --rm --network "$n" busybox:1.37 wget -T 3 -O- http://reader:8080/
+)</code></pre>
+<p>Expect a DNS answer for reader, refusal on peer loopback, and <code>route-ok</code> after using reader’s name. <code>ip addr</code> shows the local interface and network address but not native host links from a Mac. If the name resolves to an address not listed for that service, check network membership and aliases. If startup races the client, repeat after verifying the reader log/state; allow only three seconds per fetch. The trap removes only the reader and network.</p>
+<details class="answer" data-object="disclosure" data-source="bridge-transfer"><summary>Transfer: old reader IP stops responding after recreation; the name still works. Why?</summary><p>Recreation can attach a new endpoint address. Network-scoped DNS advertises the current endpoint; clients that pinned an old address bypass that update. A long-lived connection or cached record still needs reconnection behavior.</p></details>
+<p><strong>Evidence:</strong> reader IP and interface, name lookup, peer failure and named recovery. Next <a href="#DK15">change only the receiving socket or port</a>.</p>

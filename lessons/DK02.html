@@ -1,0 +1,21 @@
+<p>After the CLI returns from <code>start</code>, who owns the process from DK04? The CLI submits an API request; <strong>dockerd</strong> implements the Docker API and reconciles the container’s config, mounts and networking. In this Linux setup it calls <strong>containerd</strong> to manage image/snapshot and task operations. A snapshot is the filesystem view prepared from layers. A per-task <strong>shim</strong> is the task-control process: it holds the task’s I/O and tracks its exit across higher-level client disconnects. The OCI runtime (commonly <code>runc</code>) sets up the namespace, cgroup and process described by the runtime configuration. The shim stays; runc is not a permanent proxy for every syscall. The kernel runs the resulting task.</p>
+<p>The <strong>OCI image specification</strong> describes distributable content: a manifest references filesystem layers and an image configuration with defaults. The <strong>OCI runtime specification</strong> describes a launch bundle: a root filesystem and process/mount/namespace settings. Neither is the Linux kernel. For instance the BusyBox image has <code>sh</code> as its default command; you passed <code>sh -c '…exit 7'</code>. This changes the container’s runtime command while referring to the same image. A stopped CLI is not a stopped workload, and the daemon’s process metadata is not a byte-for-byte copy of the registry manifest.</p>
+<p>Use <a href="https://github.com/containerd/containerd/blob/main/core/runtime/v2/README.md">containerd Runtime v2</a> for the shim contract and <a href="https://docs.docker.com/engine/daemon/">Docker daemon documentation</a> for the API owner. Engine architecture, snapshotters and runtime names can vary. The client evidence below establishes config and lifetime; only engine-host process inspection establishes host PIDs or a shim process tree.</p>
+<h3 id="@ID@-lab">Experiment · Same image, different launch configuration</h3>
+<p>Six minutes from the repository root, after DK01 has cached BusyBox. Predict whether disconnecting each CLI stops the task. The subshell owns one name; its exit trap removes only that container.</p>
+<pre tabindex="0"><code>(
+ n=dk02-$$-$RANDOM
+ docker image inspect busybox:1.37 -f '{{json .Config.Cmd}}'
+ docker create --pull=never --network none --name "$n" busybox:1.37 sleep 30 || exit
+ trap 'docker rm -f "$n" &gt;/dev/null' EXIT
+ docker inspect -f '{{.Image}} {{json .Config.Cmd}} {{.State.Pid}}' "$n"
+ docker start "$n"
+ docker version
+ docker inspect -f '{{.State.Running}} pid={{.State.Pid}} runtime={{.HostConfig.Runtime}}' "$n"
+ docker exec "$n" /absent
+ docker exec "$n" true
+ docker top "$n"
+)</code></pre>
+<p>Before start expect PID 0 and overridden <code>["sleep","30"]</code>; after start, true and a positive daemon-host PID. The absent executable is a failed exec, not a failed image or failed main task; <code>true</code> and <code>top</code> must still work within 30 seconds. If running is already false, inspect logs/time and retry; do not infer that finishing the CLI killed the task. On a native lab engine only, compare that PID and parent in <code>ps -o pid,ppid,args -p PID</code> using the observed number. A Mac's process table cannot verify Linux guest PIDs.</p>
+<details class="answer" data-object="disclosure" data-source="runtime-transfer"><summary>Transfer: registry fetch works, then start reports an invalid mount. Which specification helps?</summary><p>The image can be valid. Inspect the requested source/target mount and host availability in the launch configuration. Re-pulling the same image does not fix an invalid host path.</p></details>
+<p><strong>Evidence:</strong> image ID and default, runtime override, created/running PID, failed then recovered exec. Next, <a href="#DK03">explain why the same task has several PID and mount views</a>.</p>

@@ -1,0 +1,9 @@
+{
+  "kind": "synthetic-training-example",
+  "subject": "candidate-A",
+  "scannedAt": "2026-01-01T00:00:00Z",
+  "findings": [
+    {"package": "example-parser", "severity": "HIGH", "fixedVersion": "2.1"},
+    {"package": "example-tools", "severity": "LOW", "fixedVersion": null}
+  ]
+}

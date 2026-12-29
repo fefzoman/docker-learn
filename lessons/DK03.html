@@ -1,0 +1,20 @@
+<p>If Engine reports PID 2235 but <code>ps</code> inside shows 1, which PID is real? Both are names assigned by the same Linux kernel. A <strong>namespace</strong> is a view the kernel applies when a task asks for a resource: PID numbering, mount-tree lookup, and network interfaces/routing/sockets are independent views. A <strong>cgroup</strong> groups tasks for accounting and policy; its namespace can mask the path without removing resource limits. None requires a private kernel.</p>
+<p>Suppose the host assigns 2235 to a BusyBox process when joining a new PID namespace. It is the first task in that view, so it is PID 1 there. An <code>exec</code> process joins that same view and might be PID 7 inside but map to a different host PID. Now start a second container from identical bytes: it gets another PID 1 and another loopback interface. Binding a socket on loopback in one doesn't reserve the other container’s port. An image alone doesn't provide isolation: two execs into the same container share namespaces even though they are distinct processes.</p>
+<p>Namespace symlink tokens from <code>/proc</code> are kernel identifiers, not durable names across reboot. Compare tokens for the <em>same type</em> in the same running kernel. See <a href="../linux/05-linux-processes.html#3-the-process-tree-pid-1-and-process-identity">process identity on Linux</a> for how PID meaning depends on your view.</p>
+<h3 id="@ID@-lab">Experiment · Compare two Linux views</h3>
+<p>Eight minutes, repository root, cached BusyBox and a Linux Docker engine. Predict six tokens: three reused by an exec in the first container, three different in a second. No elevated privileges or namespace entry from the host.</p>
+<pre tabindex="0"><code>(
+ a=dk03-$$-$RANDOM
+ b=${a}-other
+ docker run --name "$a" -d --network none busybox:1.37 sleep 45 || exit
+ trap 'docker rm -f "$a" "$b" &gt;/dev/null' EXIT
+ docker run --name "$b" -d --network none busybox:1.37 sleep 45 || exit
+ probe='uname -r; readlink /proc/self/ns/pid /proc/self/ns/mnt /proc/self/ns/net; cat /proc/self/cgroup; ps; ip addr; mount | head -4'
+ docker inspect -f '{{.State.Pid}}' "$a" "$b"
+ docker exec "$a" sh -c "$probe"
+ docker exec "$a" sh -c "$probe"
+ docker exec "$b" sh -c "$probe"
+)</code></pre>
+<p>The second exec into A is the control against “new process means new namespace”; A and B are the changed boundary. Expect equal kernel release, different tokens between A and B, and only <code>lo</code> on a network-disabled sandbox. On cgroup v2 a private cgroup view often prints <code>0::/</code> in both; that is relative to the view’s root. Equal PID namespace identifiers across the two default containers would falsify the expected isolation; check for a shared PID setting. To recover from a mistaken comparison repeat both execs in A, then compare to B before the timer ends. The trap cleans both names.</p>
+<details class="answer" data-object="disclosure" data-source="namespace-transfer"><summary>Transfer: two unrelated tasks each see <code>0::/</code>. Must they share one memory budget?</summary><p>No. They may each see their own cgroup root. Compare effective <code>memory.max</code> or use engine-side cgroup membership on the Linux host, not the relative path alone.</p></details>
+<p><strong>Evidence:</strong> label matching and differing tokens, both PID views and the kernel release. Continue with <a href="#DK04">lifecycle</a> if you skipped it; otherwise <a href="#DK05">follow the filesystem</a>.</p>

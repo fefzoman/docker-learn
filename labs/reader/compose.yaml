@@ -1,0 +1,43 @@
+x-common: &common
+  image: ${LAB_IMAGE:-docker-learn-reader:lab}
+  pull_policy: never
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 0.5
+  mem_limit: 128m
+  pids_limit: 32
+
+services:
+  reader:
+    <<: *common
+    environment:
+      REPORT: ${REPORT:-good}
+      BIND: ${BIND:-0.0.0.0}
+    volumes:
+      - reports:/reports:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client as h; c=h.HTTPConnection('127.0.0.1',8080,timeout=2); c.request('GET','/health'); assert c.getresponse().status==200"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+  verifier:
+    <<: *common
+    profiles: [checks]
+    command: ["python", "src/verify.py"]
+    depends_on:
+      reader:
+        condition: service_healthy
+  publisher:
+    <<: *common
+    profiles: [checks]
+    network_mode: none
+    volumes:
+      - reports:/reports
+    command: ["python", "src/publish.py", "good"]
+
+networks:
+  default:
+    internal: true
+volumes:
+  reports:

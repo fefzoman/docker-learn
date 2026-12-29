@@ -1,0 +1,8 @@
+*
+!src/
+!src/*.py
+!src/*.c
+!fixtures/
+!fixtures/*.txt
+!state/
+!state/README.txt

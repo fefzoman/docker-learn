@@ -1,0 +1,24 @@
+<p>How can DNS be correct and a health probe green while a peer gets “connection refused”? The server <strong>bind address</strong> selects local addresses eligible for a listening socket. A listener at <code>127.0.0.1:8080</code> accepts connections addressed to the reader’s own loopback, not its bridge address. Binding to <code>0.0.0.0:8080</code> makes the IPv4 socket eligible on all local IPv4 addresses. <code>EXPOSE 8080</code> is image metadata, not a listener, packet filter or published mapping.</p>
+<p><strong>Publication</strong> creates a host-side forwarding path such as host loopback port 49152 to container 8080. A peer on the same bridge still dials container 8080, not 49152. On Desktop publication crosses the Desktop boundary to the client host; on a remote daemon the published port belongs to that host. Do not use blanket publication for this service. The optional host route below chooses a random loopback host port and binds no public interface; <a href="https://docs.docker.com/engine/network/port-publishing/">Docker port publication documentation</a> covers platform and version caveats.</p>
+<h3 id="@ID@-lab">Experiment · Change only the listener, then publish</h3>
+<p>Eight minutes from the root on your local engine; BusyBox and curl. Predict what changes between the same DNS name when the socket is bound only to loopback then wildcard. IPv4 loopback publication requires Docker 28 or newer for this lab.</p>
+<pre tabindex="0"><code>(
+ n=dk15-$$-$RANDOM
+ docker network create "$n" || exit
+ trap 'docker rm -f "$n" &gt;/dev/null 2&gt;&amp;1 || true; docker network rm "$n" &gt;/dev/null' EXIT
+ serve() {
+   docker run --name "$n" -d --network "$n" --network-alias reader "$@" busybox:1.37 \
+     sh -c "mkdir /www; echo reachable &gt;/www/index.html; httpd -f -p $bind:8080 -h /www"
+ }
+ bind=127.0.0.1 serve
+ docker exec "$n" wget -T 3 -qO- http://127.0.0.1:8080/
+ docker run --rm --network "$n" busybox:1.37 sh -c 'nslookup reader; wget -T 3 -O- http://reader:8080/'
+ docker rm -f "$n"
+ bind=0.0.0.0 serve -p 127.0.0.1::8080
+ docker run --rm --network "$n" busybox:1.37 wget -T 3 -qO- http://reader:8080/
+ port=$(docker port "$n" 8080/tcp)
+ curl --fail --max-time 3 "http://$port/"
+)</code></pre>
+<p>Internal loopback gives <code>reachable</code>, peer DNS resolves but TCP is refused, wildcard accepts peer requests, and host curl succeeds at a variable <code>127.0.0.1:PORT</code>. If DNS fails, the experiment has not reached the bind test. If host curl fails but peer succeeds, inspect publication and ask where the daemon is before changing the application. Only the lab container/network are removed.</p>
+<details class="answer" data-object="disclosure" data-source="port-transfer"><summary>Transfer: map 9000 to 8080. Which port belongs in the verifier’s service URL?</summary><p>8080. Peers use the service address and listener. 9000 belongs to a client using the published host route. Publishing differently does not change where Python binds.</p></details>
+<p><strong>Evidence:</strong> successful DNS, refused peer, wildcard recovery and allocated host port. Next <a href="#DK16">give the topology a repeatable Compose contract</a>.</p>

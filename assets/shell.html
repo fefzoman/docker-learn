@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker / Fieldnotes — A ten-minute data service</title>
+<link rel="stylesheet" href="assets/course.css">
+<script defer src="assets/course.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><a class="brand" href="#home">docker <span>/</span> fieldnotes</a><a href="#tracker">Progress</a><label id="theme-control" hidden>Theme <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
+<div class="layout">
+<aside><details id="contents" open><summary>Course contents</summary>
+<nav aria-label="Course contents"><p><a href="#home">Start here</a> · <a href="#intensive">Intensive path</a></p>
+<label id="filter-label" hidden>Filter contents <select id="week"><option value="">All weeks</option><!-- WEEKS --><option value="+">Extension</option></select></label>
+<!-- TOC -->
+</nav></details></aside>
+<main id="main" tabindex="-1">
+<section id="home"><header class="hero"><p class="eyebrow">Container engineering / SRE field course</p><h1>Operate a ten-minute<br><em>data delivery service.</em></h1>
+<p class="lede">Begin with one Linux process. Follow its filesystem, exit status and socket to a release you can verify independently.</p></header>
+<p><a class="primary" href="#DK01">Start DK01 →</a> <a id="resume" href="#DK01-lab">Resume: run DK01’s host check →</a></p>
+<p>This course assumes Bash and professional experience with data systems, not prior Docker knowledge. Read offline; run labs on a disposable Linux engine or Docker Desktop. Check the active daemon before any command that changes it. See <a href="README.md">setup and verification</a>.</p>
+<p><strong>First sitting:</strong> follow DK01 into DK04’s compiler-free lifecycle experiment, then return to DK02 and DK03 to explain what you saw. The full curriculum below otherwise runs in ID order.</p>
+</section>
+<section id="intensive"><h2>Intensive path</h2><p>One focused exercise per scheduled SRE week, not a replacement for the full dependency order. Read each lab’s prerequisites first. DK09 is a full extension with no assigned week.</p><ol><!-- INTENSIVE --></ol></section>
+<!-- LESSONS -->
+<section id="capstone"><h2>Capstone · The green service with the wrong report</h2>
+<p>Work from a clean checkout on your lab engine. Capture the first failed boundary and recovery for each stage, not just a green terminal summary.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Capstone evidence"><table>
+<thead><tr><th scope="col">Stage</th><th scope="col">Do</th><th scope="col">Accept only when</th></tr></thead>
+<tbody>
+<tr><td>Image</td><td><a href="#DK06-lab">Build and check the fixture</a></td><td>Good 0, malformed 1 with causes, I/O 2.</td></tr>
+<tr><td>State</td><td><a href="#DK10-lab">Publish and recreate</a></td><td>Duplicate is rejected; reader still sees previous verified data.</td></tr>
+<tr><td>Runtime</td><td><a href="#DK12-lab">Stop during a unit</a> and <a href="#DK13-lab">change one limit</a></td><td>Commit/reap/drain trace and different causes for the same 137.</td></tr>
+<tr><td>Network</td><td><a href="#DK17-lab">Run the Compose verifier</a></td><td>0, 1, 0, 2, 0; incorrect payload and unreachable endpoint do not look the same.</td></tr>
+<tr><td>Handoff</td><td><a href="#DK18-lab">Run a node Job</a> and <a href="#DK19-lab">consume the archive</a></td><td>Platform and image identity retained; tampered receipt rejected; verified candidate reused without rebuild.</td></tr>
+</tbody></table></div>
+<p>Finish by designing an independent freshness record: for each source/UTC slot include the first externally observable time, checker result and attempt ID. Explain how you would prove the 21-versus-22 budget boundary without counting retries twice. The teaching service has no production scheduler, independent freshness observer or SLO enforcement; contrast this design task with actual lab evidence.</p>
+</section>
+<section id="tracker"><h2>Evidence notebook</h2><p>Keep your own evidence. “Live observed” is a self-report, not an automated pass. Record simulations separately. Export and copy the JSON before moving this file or changing browsers.</p>
+<noscript><p>The lessons remain readable. Enable JavaScript to use the tracker.</p></noscript>
+<form id="notebook" hidden>
+<label>Lesson <select id="record"><!-- TRACK_OPTIONS --></select></label>
+<label><input type="checkbox" id="complete"> Reasoning and evidence checklist complete</label>
+<label>Experiment <select id="lab-status"><option value="">Not run</option><option value="simulated">Simulated</option><option value="live">Live observed</option><option value="blocked">Blocked</option></select></label>
+<label>Notes and evidence <textarea id="notes" maxlength="10000" rows="5"></textarea></label>
+<label>Backup JSON (copy exported text to a file, or paste a backup here) <textarea id="backup" rows="5" spellcheck="false" maxlength="1500000"></textarea></label>
+<button type="button" id="export">Export JSON</button>
+<button type="button" id="import">Import JSON and replace notebook</button>
+</form><p id="message" role="status"></p>
+</section>
+</main></div>
+</body></html>
