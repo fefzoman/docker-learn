@@ -2,9 +2,10 @@
 const $ = id => document.getElementById(id);
 const ids = [...document.querySelectorAll('[data-lesson]')].map(e => e.id);
 const key = 'docker-learn.fieldnotes.v1';
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 const blank = () => ({complete: false, lab: '', notes: ''});
 const order = ['DK01', 'DK04', ...ids.filter(id => !['DK01', 'DK04'].includes(id))];
-let state = {version: 1, theme: '', lessons: {}};
+let state = {version: 1, theme: 'light', lessons: {}};
 function validate(value) {
     if (!value || value.version !== 1 || !['', 'light', 'dark'].includes(value.theme) ||
         !value.lessons || Object.getPrototypeOf(value.lessons) !== Object.prototype) throw Error();
@@ -31,14 +32,25 @@ function render() {
     const next = order.find(id => !state.lessons[id]?.complete);
     $('resume').href = next ? '#' + next + '-lab' : '#tracker';
     $('resume').textContent = next ? 'Resume: run or review ' + next + ' experiment →' : 'Review saved evidence →';
-    const theme = state.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    renderTheme();
+}
+function renderTheme() {
+    const theme = state.theme || (systemTheme.matches ? 'dark' : 'light');
     document.documentElement.dataset.theme = theme;
     $('theme').value = state.theme;
+    const toggle = $('theme-toggle');
+    toggle.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#151c20' : '#f7f5ef';
 }
-$('theme').onchange = () => {
-    state.theme = $('theme').value;
-    save(); render();
-};
+function setTheme(theme) {
+    state.theme = theme;
+    save(); renderTheme();
+}
+$('theme').onchange = () => setTheme($('theme').value);
+$('theme-toggle').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+systemTheme.addEventListener('change', renderTheme);
 $('record').onchange = render;
 for (const id of ['complete', 'lab-status', 'notes']) $(id).oninput = () => {
     state.lessons[$('record').value] = {complete: $('complete').checked, lab: $('lab-status').value, notes: $('notes').value};
@@ -64,6 +76,16 @@ $('import').onclick = () => {
         render();
     } catch { $('message').textContent = 'Invalid progress JSON. Existing progress was not replaced.'; }
 };
-if (matchMedia('(max-width: 750px)').matches) $('contents').open = false;
-for (const id of ['theme-control', 'notebook', 'filter-label']) $(id).hidden = false;
+function highlightLocation() {
+    const target = $(location.hash.slice(1) || 'home');
+    const active = (target?.closest('[data-lesson]') || target)?.id;
+    document.querySelectorAll('#course-menu a').forEach(link => {
+        if (link.hash === '#' + active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+    });
+}
+addEventListener('hashchange', highlightLocation);
+if (matchMedia('(max-width: 760px)').matches) $('contents').open = false;
+for (const id of ['theme-toggle', 'notebook', 'filter-label']) $(id).hidden = false;
+highlightLocation();
 render();

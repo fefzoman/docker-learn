@@ -6,10 +6,13 @@
 <tr><td>Command exits 0</td><td>Application completed</td><td>Wait output 0; independently verify result</td></tr>
 </tbody></table></div>
 <p>In the worked experiment, the main shell prints PID 1 and sleeps while a second command (<code>ps</code>) gets its own PID. The shell then deliberately exits 7. The daemon records the result and answers a wait request with the decimal text <code>7</code>. A new container from the same image runs a different command and exits 0. Same image, different process outcome. Restarting the first object would run its original command again, not rewrite its configured exit behavior. For a deeper process model see <a href="../linux/05-linux-processes.html#2-how-linux-starts-a-process-fork-exec-and-wait">fork, exec and wait</a>.</p>
+<section class="lab" aria-labelledby="@ID@-lab">
+<p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Explain failure and recovery</h3>
 <p>Eight minutes from the repository root; preflight DK01, allow the small BusyBox pull. Predict which PID must exit to end the container. Observe the script’s create/start/exec/wait/remove order. For the image-error control, the lab uses an uncreated, process-scoped image tag and forbids pulls.</p>
 <pre tabindex="0"><code>docker create --pull=never "dk-local-missing-$$:$RANDOM"
 bash labs/orientation.sh</code></pre>
 <p>Expect a local no-such-image error in the first command. Then expect <code>created</code> checked silently; <code>ps</code> includes PID 1 and its own PID; <code>exited exit=7</code> then <code>exited exit=0</code>. IDs and elapsed times vary. No PID 1 in the observed container or a wait result other than 7 would falsify the predicted command trace. The runner refuses to continue if a required observation fails and removes only its own object. If <code>exec</code> reports that the object stopped before inspection on a slow host, rerun; the command provides a four-second inspection window.</p>
+</section>
 <details class="answer" data-object="disclosure" data-source="exit-transfer"><summary>Transfer: your diagnostic exec returns 1 but the reader still serves requests. Is that inconsistent?</summary><p>No. The diagnostic’s exit belongs to the auxiliary process. Inspect <code>.State.Running</code> for the container and independently test the reader; neither state nor a successful HTTP response verifies the report.</p></details>
 <p><strong>Evidence:</strong> save the image error, PID listing, both wait values and both inspect states. If you jumped here from DK01, go to <a href="#DK02">DK02 now</a>. If you have already explained the runtime and isolation, go to <a href="#DK05">DK05</a> to ask what remains on disk.</p>

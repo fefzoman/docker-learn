@@ -23,6 +23,31 @@
         "selector": "html",
         "name": "data-theme",
         "value": "light"
+      },
+      {
+        "op": "click",
+        "selector": "#theme-toggle"
+      },
+      {
+        "op": "attribute",
+        "selector": "#theme-toggle",
+        "name": "aria-pressed",
+        "value": "true"
+      },
+      {
+        "op": "value",
+        "selector": "#theme",
+        "value": "dark"
+      },
+      {
+        "op": "click",
+        "selector": "#theme-toggle"
+      },
+      {
+        "op": "attribute",
+        "selector": "html",
+        "name": "data-theme",
+        "value": "light"
       }
     ]
   },
@@ -82,6 +107,12 @@
         "selector": "#DK01",
         "name": "aria-labelledby",
         "value": "DK01-title"
+      },
+      {
+        "op": "attribute",
+        "selector": "#course-menu a[href='#DK01']",
+        "name": "aria-current",
+        "value": "location"
       },
       {
         "op": "click",
@@ -146,8 +177,18 @@
       },
       {
         "op": "fill",
+        "selector": "#theme",
+        "value": ""
+      },
+      {
+        "op": "value",
+        "selector": "#theme",
+        "value": ""
+      },
+      {
+        "op": "fill",
         "selector": "#backup",
-        "value": "{\"version\":1,\"theme\":\"\",\"lessons\":{}}"
+        "value": "{\"version\":1,\"theme\":\"light\",\"lessons\":{}}"
       },
       {
         "op": "click",

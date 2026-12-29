@@ -1,5 +1,7 @@
 <p>Why does a mounted file owned by <code>od</code> on a laptop appear as a number inside a container? The kernel checks numeric user and group IDs, not names; names are local directory-service translations such as <code>/etc/passwd</code>. For a process opening a file, the kernel traverses directories using execute/search permission, then checks the file’s permissions against the credentials. Creating or replacing a directory entry needs write and search on the parent. A read-only mount rejects writes even when the process owns the directory. Rootless engines, user-namespace ID mapping and Desktop file sharing can change observed host IDs; inspect rather than assume a name match.</p>
 <p>Our publisher runs as 10001:10001 with volume directory mode 0750, so it can create a staged file. The staged file mode is private to its owner, 0600, and the reader uses the same numeric UID. The reader cannot write its read-only mount despite that owner match. A permission-denied write under mode bits and a read-only-filesystem write are different controls. Avoid solving either by making the entire host data directory world-writable or making the service root.</p>
+<section class="lab" aria-labelledby="@ID@-lab">
+<p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Change the writable owner, not the service UID</h3>
 <p>Seven minutes, root with Docker, local engine that can bind the fixtures path; symlinked macOS checkouts may need a canonical shared path. Compare <code>ls -ln</code> inside and outside; bind sharing can translate IDs. Use container-local scratch for permission controls.</p>
 <pre tabindex="0"><code>(
@@ -15,5 +17,6 @@
  fi
 )</code></pre>
 <p>The initial write should fail with permission denied since <code>/lab</code> is root-owned; the repaired path is owned by 10001 and the resulting file has that UID. Adding a read-only root denies even that write. If touch succeeds in the wrong directory, check the effective UID and actual mode/mount. No chown is done on host files. End by explaining why the Compose publisher can write the explicitly mounted volume even when its root is read-only.</p>
+</section>
 <details class="answer" data-object="disclosure" data-source="uid-transfer"><summary>Transfer: publisher becomes UID 10002 while reader stays 10001. What must be revisited?</summary><p>The publisher may lose write/search on the parent, and the reader cannot read a new 0600 file owned by 10002. Use deliberate directory ownership and a shared, least-privilege group/file mode, or retain one explicit owner and use the mount for write separation.</p></details>
 <p><strong>Evidence:</strong> numeric listings, denied paths, allowed file ownership and the distinction between DAC and read-only state. Next <a href="#DK12">make a worker stop without interrupting a unit</a>.</p>

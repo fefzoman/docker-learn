@@ -98,3 +98,12 @@ learner action appears below. See evidence and limitations after the table.
   to 25 seconds for DNS from its own Pod before running the verifier once.
   The runner prints Pod state, Job logs and events on failure. The passing
   run still warned about a taken Docker subnet and kubectl version skew.
+
+### Fieldnotes visual alignment
+
+Reused the shared design stylesheet bundled with `html-compose`, matching
+the Linux, C and Kubernetes references. Checked the header, numbered contents,
+serif headings, terminal blocks, tables, three diagrams and lab panels
+at desktop and phone widths. Chapter anchors, progress storage and backups
+retain their contracts. This pass changes presentation, not the live labs.
+`make verify`, the HTML/SVG checks and all 214 Chrome checks passed.

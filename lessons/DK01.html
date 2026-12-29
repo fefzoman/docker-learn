@@ -14,10 +14,13 @@
 <path d="M560 118 V149" marker-end="url(#d1-arrow)"/><text x="443" y="140">system calls</text>
 <text x="460" y="172">Shared Linux kernel</text>
 </svg></div>
+<p class="vector-hint">Scroll horizontally to see the full figure.</p>
 <figcaption>On native Linux the differently named clients and processes can use one kernel. On a remote context the daemon instead lives across a network boundary. The arrow from daemon to BusyBox omits runtime intermediaries; DK02 restores them.</figcaption>
 </figure>
 <p>For one concrete trace, start a Darwin arm64 CLI, select <code>desktop-linux</code>, and ask for a Linux arm64 image. The daemon picks a Linux executable suitable for its execution platform. <code>uname -sm</code> in the container reports <code>Linux aarch64</code> (aarch64 is the Linux machine name here; Docker spells the architecture arm64). Both machines can use the arm64 instruction set while having incompatible system-call interfaces. Conversely, a Linux laptop can send an API request to a different Linux machine; matching <code>uname</code> values do not establish locality.</p>
 <p>In Minikube, the <em>driver</em> creates the node environment; the node's <em>runtime</em> launches Kubernetes containers. A Docker driver can host a node whose runtime is containerd. Images visible in the outer daemon need not be in the node’s image store. Read <a href="../k8s-learn/modules/control-loop/linux-and-containers/index.html#kernel">Linux and containers: what actually runs</a> if that clone is present, and see <a href="https://docs.docker.com/desktop/features/networking/">Docker Desktop’s network boundaries</a>.</p>
+<section class="lab" aria-labelledby="@ID@-lab">
+<p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Identify the execution host</h3>
 <p>Five minutes, from the repository root, with Bash, Docker CLI and a reachable disposable Linux engine. No compiler. Predict two OS/architecture pairs. Inspect the selected endpoint before starting anything; stop if it is not your lab engine. Environment overrides such as <code>DOCKER_HOST</code> or <code>DOCKER_CONTEXT</code> can affect selection; clear unintended overrides in a new shell.</p>
 <pre tabindex="0"><code>uname -sm
@@ -28,5 +31,6 @@ docker --host unix:///dev/null version --format '{{.Server.Os}}'
 docker version --format '{{.Server.Os}}/{{.Server.Arch}}'
 bash labs/orientation.sh</code></pre>
 <p>The deliberate invalid endpoint (a device, not a daemon socket) should fail to connect; run commands individually, then recover by omitting the override. With the normal endpoint restored, the final script pulls BusyBox 1.37 if needed, shows a Linux process, and cleans its own container. The image cache stays. Observed on Docker 29.1.3/Desktop 4.56.0: Darwin arm64 client, Linux arm64 daemon, <code>main PID=1</code>, Linux aarch64, exit 7 then exit 0. Context name, image ID and extra PIDs may differ. A Windows daemon or a surprising remote host falsifies the predicted Linux-local boundary: stop and correct the context before launching.</p>
+</section>
 <details class="answer" data-object="disclosure" data-source="host-transfer"><summary>Transfer: an ARM Mac targets an AMD64 Linux server. Which platform matters?</summary><p>The CLI still needs to run on macOS arm64. The default image choice and workload compatibility concern the daemon on Linux amd64. The report’s syscall target is that Linux kernel, not the Mac. An explicit foreign architecture may require emulation, covered in DK09.</p></details>
 <p><strong>Evidence:</strong> record the context endpoint type, both architecture pairs, invalid-endpoint error, and the recovered in-container OS. Now <a href="#DK04">read DK04</a> to explain the failure/recovery trace; then return to DK02 for the runtime chain.</p>

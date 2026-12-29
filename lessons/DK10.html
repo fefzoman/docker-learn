@@ -22,8 +22,11 @@
 <path d="M500 203 H546" marker-end="url(#d10-arrow)"/><text x="510" y="195">FD</text>
 <path d="M335 22 V225" stroke-dasharray="3 6"/>
 </svg></div>
+<p class="vector-hint">Scroll horizontally to see the full figure.</p>
 <figcaption>FD means file descriptor: an open handle to a file, not a fresh pathname lookup. The old inode can remain readable through A’s handle even after <code>batch.txt</code> names the new inode.</figcaption>
 </figure>
+<section class="lab" aria-labelledby="@ID@-lab">
+<p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Obscure, publish and recreate</h3>
 <p>Ten minutes from the root, Docker/Compose, local or Desktop-shared temporary directory and BusyBox. Predict which <code>/usr/bin/env</code> lookup will fail. Then use the same runner as the integrated project and focus on the publication phase.</p>
 <pre tabindex="0"><code>(
@@ -35,5 +38,6 @@
 )
 bash labs/reader/run.sh</code></pre>
 <p>The bind case should give no such file, tmpfs is empty, and the mount-free recovery passes. A Desktop file-sharing error is a setup issue, not the predicted lookup failure. In the runner observe publisher <code>complete</code>, a verified volume-backed reader, duplicate rejection, recreation, then another verified reader. If the final verifier returns 1, atomic publication did not protect the visible pathname. Cleanup deletes only the unique project volume and objects. See <a href="https://docs.docker.com/engine/storage/volumes/">volume initialization and lifecycle</a>.</p>
+</section>
 <details class="answer" data-object="disclosure" data-source="storage-transfer"><summary>Transfer: publisher stages on tmpfs then renames to a volume. What breaks?</summary><p>Rename cannot atomically move a directory entry across filesystems; it can fail with EXDEV. A copy over the live path can expose partial bytes. Stage in the destination directory, validate, then rename.</p></details>
 <p><strong>Evidence:</strong> obscured path, good/duplicate/recovered deployment, same volume name across reader recreation. Next <a href="#DK11">explain why only one actor can write</a>.</p>

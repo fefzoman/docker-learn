@@ -45,6 +45,8 @@ def check(page):
         assert f'data-track="{id}"' in page
         lab = (ROOT / 'lessons' / f'{id}.html').read_text()
         assert '<details' in lab and 'Evidence:' in lab and '<pre' in lab, id
+        assert f'<section class="lab" aria-labelledby="{id}-lab">' in page, id
+        assert f'<a href="#{id}"><span>{id}</span>' in page, id
         if i:
             assert f'href="#{expected[i-1]}">← Previous: {expected[i-1]}' in page
         if i + 1 < len(expected):

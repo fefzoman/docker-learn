@@ -20,10 +20,16 @@ def build():
     intensive = [next(row for row in rows if row[0] == id)
                  for id in ('DK04', 'DK07', 'DK12', 'DK17', 'DK18', 'DK19', 'DK20')
                  if any(row[0] == id for row in rows)]
-    toc = ''.join((f'<h3>{GROUPS[id]}</h3>' if id in GROUPS else '') +
-                  f'<p data-week="{week}">{link((id, week, title, outcome))} '
-                  f'<small>{"Extension" if week == "+" else "W" + week}</small></p>'
-                  for id, week, title, outcome in rows)
+    toc = []
+    for id, week, title, _ in rows:
+        if id in GROUPS or not toc:
+            if toc:
+                toc.append('</ul></div>')
+            toc.append(f'<div class="contents-group"><h3 class="edition">{GROUPS.get(id, "Lessons")}</h3><ul>')
+        toc.append(f'<li data-week="{week}"><a href="#{id}"><span>{id}</span>{escape(title)}'
+                   f'<small>{"Extension" if week == "+" else "W" + week}</small></a></li>')
+    if toc:
+        toc.append('</ul></div>')
     options = ''.join(f'<option value="{w}">Week {w}</option>' for w in weeks)
     week_path = ''.join(f'<li>Week {r[1]} · {link(r, r[2])} → '
                         f'<a href="#{r[0]}-lab">experiment</a></li>' for r in intensive)
@@ -33,16 +39,16 @@ def build():
         following = link(rows[i+1], 'Next: ' + rows[i+1][0] + ' →') if i+1 < len(rows) else '<a href="#tracker">Review evidence →</a>'
         content = (ROOT / 'lessons' / f'{id}.html').read_text().replace('@ID@', id)
         navigation = f'<nav class="sequence" aria-label="{id} sequence">{previous}{following}</nav>'
-        chapter = f'''<article id="{id}" data-lesson aria-labelledby="{id}-title">
-<header class="hero"><p class="eyebrow">{id} / {"Extension" if week == "+" else "Week " + week}</p>
+        chapter = f'''<article class="chapter" id="{id}" data-lesson aria-labelledby="{id}-title">
+<header class="chapter-heading"><p class="eyebrow">{id} / {"Extension" if week == "+" else "Week " + week}</p>
 <h2 id="{id}-title">{escape(title)}</h2><p class="lede">{escape(outcome)}</p></header>
 {navigation}
 {content}
-<p><a href="#tracker" data-track="{id}">Record evidence for {id}</a> · {following}</p>
+<footer class="footer"><a href="#tracker" data-track="{id}">Record evidence for {id}</a>{following}</footer>
 </article>'''
         chapters.append(chapter)
     shell = (ROOT / 'assets/shell.html').read_text()
-    for token, value in {'TOC': toc, 'WEEKS': options, 'INTENSIVE': week_path,
+    for token, value in {'TOC': '\n'.join(toc), 'WEEKS': options, 'INTENSIVE': week_path,
                          'LESSONS': '\n'.join(chapters),
                          'TRACK_OPTIONS': ''.join(f'<option>{r[0]}</option>' for r in rows)}.items():
         shell = shell.replace(f'<!-- {token} -->', value)

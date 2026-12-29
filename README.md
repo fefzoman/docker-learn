@@ -32,3 +32,7 @@ See [reader lab](labs/reader/README.md) for lab-specific evidence,
 bases and build cache. The optional offline archive check imports its own
 tag; retain it for rollback or remove just that tag. Export notebook progress
 before moving the course file; browser storage behavior for local files varies.
+
+The visual design follows the Fieldnotes sites in the sibling Linux, C,
+Kubernetes and SRE courses. The stylesheet is local; reading does not depend
+on those checkouts.

@@ -11,8 +11,11 @@
 <path d="M198 85 H261" marker-end="url(#d14-arrow)"/><path d="M391 85 H451" marker-end="url(#d14-arrow)"/>
 <text x="201" y="70">veth</text><text x="402" y="70">veth</text><text x="238" y="174">daemon-host forwarding path</text>
 </svg></div>
+<p class="vector-hint">Scroll horizontally to see the full figure.</p>
 <figcaption>DNS selects the reader address before the TCP path shown here. The drawing elides address resolution and return traffic. Neither local loopback crosses the bridge.</figcaption></figure>
 <p>Example: reader resolves to 172.22.0.2. The verifier opens a socket from an ephemeral source port to 172.22.0.2:8080. Its route selects the connected bridge subnet, the virtual link carries frames, and the reader’s network stack delivers them to an eligible listener. Verifier loopback goes to itself, even if the string <code>localhost</code> resolves correctly. Host publication and external routing are separate paths.</p>
+<section class="lab" aria-labelledby="@ID@-lab">
+<p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · DNS and local loopback are different</h3>
 <p>Eight minutes, root, local Docker with cached BusyBox. The small built-in HTTP server serves only the synthetic file created inside one container. Predict whether 127.0.0.1 reaches that server from a peer. IPs in the output depend on the engine’s allocated subnet.</p>
 <pre tabindex="0"><code>(
@@ -27,5 +30,6 @@
  docker run --rm --network "$n" busybox:1.37 wget -T 3 -O- http://reader:8080/
 )</code></pre>
 <p>Expect a DNS answer for reader, refusal on peer loopback, and <code>route-ok</code> after using reader’s name. <code>ip addr</code> shows the local interface and network address but not native host links from a Mac. If the name resolves to an address not listed for that service, check network membership and aliases. If startup races the client, repeat after verifying the reader log/state; allow only three seconds per fetch. The trap removes only the reader and network.</p>
+</section>
 <details class="answer" data-object="disclosure" data-source="bridge-transfer"><summary>Transfer: old reader IP stops responding after recreation; the name still works. Why?</summary><p>Recreation can attach a new endpoint address. Network-scoped DNS advertises the current endpoint; clients that pinned an old address bypass that update. A long-lived connection or cached record still needs reconnection behavior.</p></details>
 <p><strong>Evidence:</strong> reader IP and interface, name lookup, peer failure and named recovery. Next <a href="#DK15">change only the receiving socket or port</a>.</p>

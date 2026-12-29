@@ -1,6 +1,8 @@
 <p>When a stopped container starts again, why can a file reappear that the image never contained? An <strong>image layer</strong> is a filesystem change set. The engine applies the ordered stack into a merged view with a writable upper snapshot per container. In an overlay-style implementation, the first write to an inherited file usually copies it up before changing it; a whiteout (a deletion marker) hides a lower file without modifying it. Storage backend details vary, but the durable contract is that these changes belong to the container, not the shared image.</p>
 <p>If a lower layer supplies version A, container X writes B to that path and container Y starts independently, X reads B while Y reads A. Stopping or restarting X does not allocate a new upper snapshot; removing it and creating another does. A <strong>build context</strong> is the set of inputs available to a build after ignore rules. A runtime write is not in that context and does not become a new layer unless you explicitly capture or build a new image. Conversely, deleting a secret in a later Dockerfile layer doesn't remove its bytes from the earlier one.</p>
 <p><code>docker history</code> shows image instructions/metadata (some add no filesystem changes). <code>docker diff</code> instead reports container filesystem changes: A added, C changed, D deleted. A restarted process can rebuild an in-memory cache or lose it; that is a different lifecycle from the container disk.</p>
+<section class="lab" aria-labelledby="@ID@-lab">
+<p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Change a container, not the image</h3>
 <p>Six minutes, root, cached BusyBox. Predict what survives stop and what is gone after removal. Use a known scratch path rather than modifying any bind-mounted data.</p>
 <pre tabindex="0"><code>(
@@ -19,5 +21,6 @@
  docker exec "$n" sh -c 'echo recovered &gt; /tmp/dk05; cat /tmp/dk05'
 )</code></pre>
 <p>Expect A for the file, <code>batch</code> after restart, then no such file on the replacement and <code>recovered</code> after creating it again. If the second object reads <code>batch</code>, inspect mounts and the resolved image before attributing data to the writable layer. Parent directories may also appear in the diff. Both objects are removed; BusyBox remains cached.</p>
+</section>
 <details class="answer" data-object="disclosure" data-source="layers-transfer"><summary>Transfer: a production “restart” keeps a report; a rollout loses it. What changed?</summary><p>A restart reused the writable snapshot; rollout recreated the object. Place persistence on an explicit volume and test replacement, not just restart.</p></details>
 <p><strong>Evidence:</strong> image history, upper-layer change, restart result and replacement failure/recovery. Next <a href="#DK06">build the initial image intentionally</a>.</p>
