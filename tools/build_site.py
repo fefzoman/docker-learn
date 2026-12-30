@@ -1,12 +1,52 @@
-"""Assemble the offline course from the curriculum table and lesson fragments."""
+"""Build the offline HTML reader from the ordered lesson metadata and HTML fragments."""
 from html import escape
 from pathlib import Path
 import argparse
-import re
 
 ROOT = Path(__file__).resolve().parents[1]
-ROWS = re.findall(r'^\| (DK\d\d) \| (\d|\+) \| (.*?) \| (.*?) \|$',
-                  (ROOT / 'CURRICULUM.md').read_text(), re.M)
+# Stable ID, intensive week (+ for optional study), title, practical outcome.
+ROWS = [
+    ('DK01', '1', 'Hosts, VMs and containers',
+     'Draw macOS, the Linux VM, the engine host and the process. Verify the active Docker context and architecture before starting anything.'),
+    ('DK02', '1', 'Runtime architecture',
+     'Follow the CLI request through the daemon, containerd, shim and OCI runtime. Distinguish image specification from runtime configuration.'),
+    ('DK03', '1', 'Isolation',
+     'Compare process IDs, mount views, network namespaces and cgroup membership using ordinary inspection. Explain which kernel is shared.'),
+    ('DK04', '1', 'Container lifecycle',
+     'Create, start, inspect, exec, wait and remove a lab container. Distinguish an image error, a process failure and a clean exit.'),
+    ('DK05', '1', 'Images and writable layers',
+     'Predict what survives a stop, restart and recreation. Interpret image history, layers, copy-on-write and the build context.'),
+    ('DK06', '1', 'Dockerfile execution',
+     'Build the checker. Compare exec and shell forms, ENTRYPOINT, CMD, argument overrides, WORKDIR and USER.'),
+    ('DK07', '2', 'BuildKit and cache',
+     'Predict invalidation after a source edit. Compare COPY order, .dockerignore and cache mounts. Keep credentials out of build inputs and image layers.'),
+    ('DK08', '2', 'Multi-stage builds',
+     'Separate compiler and runtime. Demonstrate what breaks when the loader or a required library is absent. Compare image contents.'),
+    ('DK09', '+', 'Platform and ABI',
+     'Inspect an OCI image index. Distinguish OS, CPU architecture and libc compatibility. Compare native builds and emulation when available.'),
+    ('DK10', '2', 'Storage',
+     'Replace a container with the same named volume. Compare a bind mount, tmpfs and writable layer. Show how a mount can obscure an image file.'),
+    ('DK11', '2', 'Identity and permissions',
+     'Compare host and container ownership, UID/GID, read-only mounts and a denied write. Verify a non-root fix.'),
+    ('DK12', '3', 'PID 1 and signals',
+     'Trace TERM, child reaping and the grace deadline. Compare exec, shell and init behavior using the C worker.'),
+    ('DK13', '3', 'Resource controls',
+     'Limit CPU, memory and PIDs in one disposable service. Separate throttling, memory termination and explicit stop using measured evidence.'),
+    ('DK14', '4', 'Networking',
+     'Trace a request through a bridge, virtual interfaces, service DNS and the receiving socket. Compare container loopback with the service name.'),
+    ('DK15', '4', 'Ports and reachability',
+     'Distinguish bind address, EXPOSE, internal ports and host publication. Reproduce successful DNS with a refused connection.'),
+    ('DK16', '4', 'Compose',
+     'Wire a reader and a verifier with isolated networking, configuration, volumes and a bounded one-shot job. Inspect the resolved configuration.'),
+    ('DK17', '4', 'Health and recovery',
+     'Compare startup order, health conditions and restart policies. Demonstrate valid HTTP with invalid records and prove independent recovery.'),
+    ('DK18', '5', 'Troubleshooting',
+     'Correlate logs, inspect, events, stats, exit status and process state. Map the evidence to Pod, Service, probe and Job behavior.'),
+    ('DK19', '7', 'Registries and delivery',
+     'Compare tags, manifests, image IDs and digests. Record, transport and verify an immutable candidate. Preserve a rollback target.'),
+    ('DK20', '8', 'Runtime hardening and provenance',
+     'Run non-root with a read-only root filesystem, minimal capabilities and explicit writable paths. Review dependencies, SBOM, scan evidence and image verification.'),
+]
 GROUPS = {'DK01': 'I · Process and host', 'DK05': 'II · Build and distribute',
           'DK10': 'III · State and process policy', 'DK14': 'IV · Reach and recover',
           'DK19': 'V · Verify and hand off'}

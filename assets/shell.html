@@ -33,9 +33,43 @@
 <div class="overview">
 <div><b>Start with a process</b><p>Follow DK01 into DK04’s compiler-free lifecycle experiment, then return to DK02 and DK03 to explain what you saw.</p></div>
 <div><b>Follow the full course</b><p>After the DK01 → DK04 → DK02 → DK03 orientation, chapters run in ID order. Read offline; Bash and experience with data systems are assumed, not prior Docker knowledge.</p></div>
-<div><b>Use a disposable engine</b><p>Check the active daemon before changing it. Use Linux or Docker Desktop; see <a href="README.md">setup and verification</a>.</p></div>
+<div><b>Use a disposable engine</b><p>Check the active daemon before changing it. Use Linux or Docker Desktop with Buildx and Compose v2. Check <code>docker context show</code> and <code>docker info</code>. Run <code>make verify</code> with Python 3.10+, Bash and a C17 compiler.</p></div>
 </div>
 </section>
+<details><summary>What to demonstrate in the integrated lab</summary>
+<p>A reader serves a three-record file. A separate verifier must distinguish an unavailable endpoint from corrupt content, even when the reader is healthy. Start with the included reader lab or implement an equivalent local fixture. Extend it through the course.</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Build and prove</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 · Image</td>
+<td>Make a reproducible C checker build. Observe exit 0 for 101, 102, 103 in any order, 1 for duplicate or missing records, and 2 for an I/O failure.</td>
+</tr>
+<tr class="even">
+<td>2 · State</td>
+<td>Stage a validated replacement on a named volume. Reject a duplicate and prove the last verified result survives container recreation.</td>
+</tr>
+<tr class="odd">
+<td>3 · Runtime</td>
+<td>Stop a worker during a unit, then vary only one resource limit. Prove which event ended the process.</td>
+</tr>
+<tr class="even">
+<td>4 · Network</td>
+<td>Deploy a reader and verifier through Compose. Break a service name, port and payload independently. Restore the baseline after each.</td>
+</tr>
+<tr class="odd">
+<td>5 · Handoff</td>
+<td>Record architecture and image identity, load the image into a disposable Minikube profile, run a Job and reuse the same content check in CI.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Pass criteria</strong> · Rebuild from a clean checkout. Produce a control and recovery trace, identify the first failed boundary for each fault, distinguish health from content and freshness, and verify the deployed image. Record unsupported checks honestly. An HTTP success or a passing health check alone cannot establish delivery.</p>
+</details>
 <section id="intensive" class="chapter"><h2>Intensive path</h2><p>Select Intensive in Course contents to change Resume and Next. The stops below are the weekly focus exercises; use the preceding assigned chapters for prerequisites. DK09 is a full extension with no assigned week.</p><ol><!-- INTENSIVE --></ol></section>
 <!-- LESSONS -->
 <section id="capstone" class="chapter"><h2>Capstone · The green service with the wrong report</h2>

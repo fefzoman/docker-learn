@@ -27,8 +27,7 @@ infrastructure, not privileged application Pods.
 | `node tools/test_browser.mjs` | Optional file:// Chrome regression at desktop and mobile sizes; set CHROME to its executable if needed |
 
 See [reader lab](labs/reader/README.md) for lab-specific evidence,
-[plan.md](plan.md) for acceptance and tested versions, and
-[CURRICULUM.md](CURRICULUM.md) for the unmodified scope. Engines can retain pulled
+and [plan.md](plan.md) for acceptance and tested versions. Engines can retain pulled
 bases and build cache. The optional offline archive check imports its own
 tag; retain it for rollback or remove just that tag. Export notebook progress
 before moving the course file; browser storage behavior for local files varies.

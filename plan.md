@@ -1,6 +1,6 @@
 # Docker course upgrade ledger
 
-Scope: original outcomes and week markers in [CURRICULUM.md](CURRICULUM.md).
+The [course reader](index.html) uses lesson metadata from `tools/build_site.py`.
 Start DK01 → DK04 → DK02 → DK03. Full continues through DK09; Intensive skips
 DK09 and preserves the order within each week. The week index identifies the
 short reading, experiment, stop and evidence for weeks 1, 2, 3, 4, 5, 7 and 8
