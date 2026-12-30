@@ -1,10 +1,8 @@
 # Docker / Fieldnotes
 
 Open [index.html](index.html) in a browser, then [DK01](index.html#DK01). Do the
-[DK04 preview](index.html#DK04), return to [DK02](index.html#DK02), then follow
-the numbered course. No server, Docker, or sibling repositories are needed to
-read the site. The intensive path selects one exercise per SRE week; the full
-course includes the DK09 extension.
+[DK04 preview](index.html#DK04), return to [DK02](index.html#DK02), then [DK03](index.html#DK03). After that, follow the numbered course. No server, Docker, or sibling repositories are needed to
+read the site. Select **Intensive** in Course contents for week-ordered Resume/Next and the short weekly stops. **Full** also includes DK09. Progress and bookmarks work across both routes.
 
 **Labs:** Bash, Python 3.10+, C17 compiler, and an owned disposable Linux Docker
 engine (Docker Desktop on Apple Silicon is supported). Check the context and
@@ -24,7 +22,9 @@ infrastructure, not privileged application Pods.
 | `make verify` | Generated freshness, curriculum links/IDs, shell syntax, C checker, loopback, publication and SQL replay; no Docker |
 | `make docker-validate` | Dockerfile build checks and resolved Compose config |
 | `make integration` | Orientation, hardened Compose failure/recovery and both runtime experiments |
-| `make minikube` | Dedicated Docker-driver/containerd profile, loaded image, reader and verification Job |
+| `make minikube` | Dedicated Docker-driver/containerd profile, loaded image, configuration rollback and keyed verification Job |
+| `bash labs/reader/investigate.sh "$PWD/incident-$$-$RANDOM"` | Unseen Compose fault → same candidate archive → Minikube rollback → CI evidence |
+| `node tools/test_browser.mjs` | Optional file:// Chrome regression at desktop and mobile sizes; set CHROME to its executable if needed |
 
 See [reader lab](labs/reader/README.md) for lab-specific evidence,
 [plan.md](plan.md) for acceptance and tested versions, and

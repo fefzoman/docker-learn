@@ -1,5 +1,6 @@
 <p>Why does a file named <code>/check</code> produce “no such file or directory” when it exists? A <strong>multi-stage build</strong> uses a new FROM to start an independent filesystem. COPY --from transfers only named artifacts, not the compiler’s whole environment. For a dynamically linked Linux executable the kernel needs the interpreter path recorded in the ELF program headers; the interpreter then loads required shared libraries. If the interpreter is absent, launching the existing executable can report ENOENT. If the interpreter exists but libc or another library doesn't, the interpreter reports a dependency error later. The image has the file, but not its launch closure.</p>
 <p>The lab builds the same checker two ways. With a regular compile, the output depends on a compatible loader/libc; from <code>scratch</code> (an empty rootfs) it has neither. With <code>-static</code> its simple stream parser does not require that runtime loader. That does not remove its dependency on the Linux kernel or CPU architecture. The teaching runtime uses Python slim plus just the checker and worker, rather than shipping GCC. A small final image reduces shipped tooling, but no-size benchmark alone measures the attack surface or proves all dependencies are present.</p>
+<p>In the build stage, <code>readelf -l /work/dynamic-check</code> identifies <code>PT_INTERP</code> and <code>readelf -d /work/dynamic-check</code> lists the <code>NEEDED</code> entries. On glibc arm64 expect an interpreter like <code>/lib/ld-linux-aarch64.so.1</code> and a dependency on <code>libc.so.6</code>. Copying just the compiler or just the executable satisfies neither path. A compatible runtime base or a deliberate static link is a testable repair.</p>
 <section class="lab" aria-labelledby="@ID@-lab">
 <p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Missing loader as a negative control</h3>
@@ -11,13 +12,20 @@
  docker build --target missing-loader -t "$p:bad" labs/reader || exit
  docker build --target static-check -t "$p:good" labs/reader || exit
  docker build -t "$p:reader" labs/reader || exit
- docker run --rm --network none "$p:build" readelf -l /work/dynamic-check
+ docker run --rm --network none "$p:build" readelf -l /work/dynamic-check | grep 'Requesting program interpreter'
+ docker run --rm --network none "$p:build" readelf -d /work/dynamic-check | grep NEEDED
  docker image inspect "$p:build" "$p:reader" "$p:bad" "$p:good" -f '{{index .RepoTags 0}} {{.Size}}'
- docker run --rm -i --network none "$p:bad" &lt; labs/reader/fixtures/good.txt
- docker run --rm -i --network none "$p:good" &lt; labs/reader/fixtures/good.txt
+ if docker run --rm -i --network none "$p:bad" &lt; labs/reader/fixtures/good.txt; then exit 1; fi
+ docker run --rm -i --network none "$p:good" &lt; labs/reader/fixtures/good.txt || exit
  docker run --rm --network none "$p:reader" sh -c 'command -v cc || echo no-compiler'
 )</code></pre>
 <p>Read the <code>Requesting program interpreter</code> line: the path depends on architecture. The bad image fails at launch; the static scratch run prints <code>complete</code>. A good response from the dynamic scratch image would disprove the assumed loader dependency; check the actual artifact with readelf. Image sizes are byte counts for local image accounting, not registry transfer sizes. The output table should show a much smaller final runtime than the compiler stage.</p>
 </section>
 <details class="answer" data-object="disclosure" data-source="loader-transfer"><summary>Transfer: copy just the loader to scratch. Is success guaranteed now?</summary><p>No. The loader resolves required libraries and symbols against the target ABI, and the application may need other resources. Verify the final runtime or intentionally use a suitable compatible base.</p></details>
-<p><strong>Evidence:</strong> interpreter path, startup error, static success and size comparison. Next <a href="#DK09">separate executable format from architecture and ABI</a>.</p>
+<p><strong>Evidence:</strong> interpreter path, startup error, static success and size comparison. <span data-route="full">Next <a href="#DK09">separate executable format from architecture and ABI</a>.</span> <span data-route="intensive" hidden>Next <a href="#DK10">test the report’s storage lifetime</a>.</span></p>
+
+<h3>Unseen diagnosis</h3>
+<p>A binary is present, its mode is 0755, and starting it prints “no such file or directory.” Choose the first inspection that separates a missing launch dependency from an absent executable; predict a control on the same CPU. This is a desk exercise; use the preceding lab as your control and label it separately from live evidence.</p>
+<details class="answer"><summary>Worked diagnosis and evidence rubric</summary>
+<p>Compare the ELF interpreter path from the build artifact with the final filesystem. If it exists, check NEEDED libraries, platform and interpreter ABI; a static checker on that CPU is the control. A chmod test changes no missing loader and cannot verify the diagnosis.</p>
+<p>Accept only a discriminating observation, a decision that excludes the competing cause, and a separate observation after the repair.</p></details>

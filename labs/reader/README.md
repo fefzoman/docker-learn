@@ -39,11 +39,11 @@ The duplicate preserves the row count. stderr should identify duplicate 102 and 
 
 ## Change one condition
 
-In a working copy, reorder the three valid rows. Predict the outcome. Rerun the script, then restore the file. Next consider substituting a report from an older interval with exactly the same three IDs. The validator cannot distinguish those two files. Design a separate timestamp and source check. Preserve a transcript of the failure, the recovery and one misleading observation.
+In a working copy, reorder the three valid rows. Predict the outcome. Rerun the script, then restore the file. Next consider substituting a report from an older interval with exactly the same three IDs. The validator cannot distinguish those two files. Run the independent source/UTC check below; it must reject the old key even though the byte check passes. Preserve a transcript of the failure, the recovery and one misleading observation.
 
 ## Local fallback
 
-With Python 3.10+, cc and loopback access, run the following in labs/reader. This independently tests bytes and the HTTP boundary. It cannot establish Compose DNS, namespace isolation or image behavior.
+With Python 3.10+, cc and loopback access, run the following in labs/reader. This tests bytes, the loopback HTTP boundary and the delivery rules with an injected fixture clock. It cannot establish Compose DNS, namespace isolation or image behavior.
 
 ~~~bash
 python3 -B test_local.py
@@ -63,3 +63,38 @@ and memory termination. `bash evidence.sh` records the Compose incident trace;
 the image identity. Follow [DK19](../../index.html#DK19) for the archive
 handoff. See the [acceptance ledger](../../plan.md) for actual tested versions
 and limits.
+
+## Keyed observation and CI
+
+The default `python src/verify.py` still checks only bytes. The delivery
+command accepts an independently selected source and scheduled UTC start:
+
+~~~bash
+python src/verify.py --expect inventory 2026-01-01T08:10:00Z
+~~~
+
+Run this inside a verifier container on the reader's network (`HOST=reader`
+and `PORT=8080` by default). In scripted examples only,
+`--observe-at 2026-01-01T08:19:59Z` injects a clock for the historical test
+slot. Do not use it to measure real visibility. A receipt is JSON on stdout;
+HTTP/C diagnostics go to stderr. Exit 0 means delivered, 1 invalid bytes,
+2 transport/checker failure, 3 key, metadata or timing mismatch. Compare
+`delivery_verdict` to distinguish failures within an exit class. `source`
+and `scheduled_utc` identify the expected opportunity; a nonmatching or
+unreadable generation cannot establish its attempt ID. The example is
+[version 1](fixtures/delivery-example.json); the fixture stays raw.
+The legacy byte verifier's exit status is not a freshness adapter: preserve
+its byte result and leave observation time and delivery unknown.
+
+`publish.py` validates the bytes and commits a single `batch.report` file
+(metadata line followed by exact raw bytes). The reader opens one generation
+and exposes its metadata from those same bytes' HTTP response. Existing
+standalone raw fixtures remain directly usable by the C checker.
+
+From the repository root, use the [DK18 investigation](../../index.html#DK18-case)
+for the randomized stale report, archive reuse in Minikube and config rollback.
+The runner keeps the evidence and archive in the new absolute directory you
+supply; it deletes its own Compose objects, Minikube profile and temporary tags.
+To consume the same archive on an owned isolated CI runner, use
+`bash labs/reader/handoff.sh check /absolute/path/to/incident/artifact`.
+The archive hash detects packaging changes, not registry identity or provenance. On Engine 29 with the containerd image store, the tag’s image ID can be the index digest. The node comparison uses the archive’s config digest and CRI, not the Engine ID.

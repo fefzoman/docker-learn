@@ -1,11 +1,12 @@
 <p>Why did <code>docker wait</code> succeed as a CLI command when the program exited 7? The Engine stores two different facts: whether your request to wait succeeded and the exit status saved for the container’s main process. A <strong>container</strong> is an engine object with runtime settings, a writable view and recorded state. <code>create</code> allocates the object without starting its command. <code>start</code> launches it. <code>exec</code> launches an additional process in the running container; exit from that process normally does not stop the main one. When the main process exits, the container stops but its metadata and filesystem remain until removal.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Lifecycle evidence"><table><thead><tr><th scope="col">Observation</th><th scope="col">First boundary</th><th scope="col">Useful evidence</th></tr></thead><tbody>
+<div id="@ID@-focus" class="table-scroll" tabindex="0" role="region" aria-label="Lifecycle evidence"><table><thead><tr><th scope="col">Observation</th><th scope="col">First boundary</th><th scope="col">Useful evidence</th></tr></thead><tbody>
 <tr><td>Missing image with pull disabled</td><td>Image resolution, before creation</td><td>Create error; no object to wait on</td></tr>
 <tr><td>Created but executable invalid</td><td>Process launch</td><td>Start error; inspect state error</td></tr>
 <tr><td>Command starts and exits 7</td><td>Application process</td><td>Logs and wait output 7</td></tr>
 <tr><td>Command exits 0</td><td>Application completed</td><td>Wait output 0; independently verify result</td></tr>
 </tbody></table></div>
 <p>In the worked experiment, the main shell prints PID 1 and sleeps while a second command (<code>ps</code>) gets its own PID. The shell then deliberately exits 7. The daemon records the result and answers a wait request with the decimal text <code>7</code>. A new container from the same image runs a different command and exits 0. Same image, different process outcome. Restarting the first object would run its original command again, not rewrite its configured exit behavior. For a deeper process model see <a href="../linux/05-linux-processes.html#2-how-linux-starts-a-process-fork-exec-and-wait">fork, exec and wait</a>.</p>
+<p>The next start of the same object has a new process lifetime (guest PID 1 can repeat; host PID can eventually be reused), overwrites the most recent exit status when it exits, and retains the writable snapshot. Removal destroys that snapshot; a new object starts from image defaults plus supplied overrides, with independently mounted data still outside its lifetime. See DK05 and DK10 for the two storage controls.</p>
 <section class="lab" aria-labelledby="@ID@-lab">
 <p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Explain failure and recovery</h3>
@@ -16,3 +17,9 @@ bash labs/orientation.sh</code></pre>
 </section>
 <details class="answer" data-object="disclosure" data-source="exit-transfer"><summary>Transfer: your diagnostic exec returns 1 but the reader still serves requests. Is that inconsistent?</summary><p>No. The diagnostic’s exit belongs to the auxiliary process. Inspect <code>.State.Running</code> for the container and independently test the reader; neither state nor a successful HTTP response verifies the report.</p></details>
 <p><strong>Evidence:</strong> save the image error, PID listing, both wait values and both inspect states. If you jumped here from DK01, go to <a href="#DK02">DK02 now</a>. If you have already explained the runtime and isolation, go to <a href="#DK05">DK05</a> to ask what remains on disk.</p>
+
+<h3>Unseen diagnosis</h3>
+<p>Two runs from the same label produce different output. The saved container name is unchanged. Before pulling, choose the smallest check that separates a restarted process from object replacement. This is a desk exercise; use the preceding lab as your control and label it separately from live evidence.</p>
+<details class="answer"><summary>Worked diagnosis and evidence rubric</summary>
+<p>Compare the full container ID across observations, then inspect the configured image ID, start time and wait status. Same ID with a later start is consistent with restart; different ID implies a different object even if the name was reused. Verify by keeping a disposable marker across restart and checking that a new unmounted container does not have it.</p>
+<p>Accept only a discriminating observation, a decision that excludes the competing cause, and a separate observation after the repair.</p></details>

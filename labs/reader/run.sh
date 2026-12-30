@@ -56,11 +56,20 @@ check 0 complete
 expect 0 complete dc run -T --no-deps --rm publisher
 reader volume
 check 0 complete
+delivery() {
+    dc run -T --no-deps --rm verifier python src/verify.py --expect inventory "$1" --observe-at "${2:-2026-01-01T08:09:59Z}"
+}
+expect 3 '"delivery_verdict": "old_key"' delivery 2026-01-01T08:10:00Z
+expect 0 '"delivery_verdict": "delivered"' delivery 2026-01-01T08:00:00Z
 expect 1 'duplicate 102' dc run -T --no-deps --rm publisher python src/publish.py duplicate
 reader volume
 check 0 complete
+live_reader=$(dc ps -q reader)
+expect 0 complete dc run -T --no-deps --rm publisher python src/publish.py good --scheduled-utc 2026-01-01T08:10:00Z --attempt-id publish-2
+expect 0 '"delivery_verdict": "delivered"' delivery 2026-01-01T08:10:00Z 2026-01-01T08:19:59Z
+test "$(dc ps -q reader)" = "$live_reader"
 expect 1 'Read-only file system' dc exec -T reader python -c "open('/reports/no-write', 'w')"
 expect 1 'Read-only file system' dc exec -T reader python -c "open('/lab/no-write', 'w')"
 dc exec -T reader id
-dc exec -T reader sh -c 'test "$(id -u)" = 10001 && grep "^CapEff:" /proc/1/status | grep -Eq "0+$" &&
+dc exec -T reader sh -c 'test "$(id -u)" = 10001 && grep "^CapEff:" /proc/1/status | grep -Eq "^CapEff:[[:space:]]+0+$" &&
     grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status'

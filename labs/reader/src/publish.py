@@ -5,24 +5,28 @@ import subprocess
 import sys
 import tempfile
 
+if __package__:
+    from .report import LIMIT, PREVIOUS, encode, identity
+else:
+    from report import LIMIT, PREVIOUS, encode, identity
 
-def publish(source, destination, checker):
+
+def publish(source, destination, checker, metadata=None):
     temporary = None
     try:
         with source.open('rb') as stream:
-            body = stream.read(4097)
-        if len(body) > 4096:
+            body = stream.read(LIMIT + 1)
+        if len(body) > LIMIT:
             print('oversize report', file=sys.stderr)
             return 1
-        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as staged:
-            temporary = Path(staged.name)
-            staged.write(body)
-            staged.flush()
-            os.fsync(staged.fileno())
-        with temporary.open('rb') as staged:
-            code = subprocess.run([str(checker)], stdin=staged, timeout=3).returncode
+        code = subprocess.run([str(checker)], input=body, timeout=3).returncode
         if code:
             return code
+        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as staged:
+            temporary = Path(staged.name)
+            staged.write(encode(metadata, body) if metadata is not None else body)
+            staged.flush()
+            os.fsync(staged.fileno())
         temporary.replace(destination)
         return 0
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -34,7 +38,17 @@ def publish(source, destination, checker):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or sys.argv[1] not in ('good', 'duplicate'):
-        sys.exit('choose good or duplicate')
-    sys.exit(publish(Path('fixtures') / (sys.argv[1] + '.txt'),
-                     Path('/reports/batch.txt'), Path('/lab/check')))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('fixture', choices=('good', 'duplicate'))
+    parser.add_argument('--source', default='inventory')
+    parser.add_argument('--scheduled-utc', default=PREVIOUS)
+    parser.add_argument('--attempt-id', default='publish-1')
+    args = parser.parse_args()
+    try:
+        metadata = identity(args.source, args.scheduled_utc, args.attempt_id)
+    except ValueError as error:
+        parser.error(str(error))
+    sys.exit(publish(Path('fixtures') / (args.fixture + '.txt'),
+                     Path('/reports/batch.report'), Path('/lab/check'), metadata))

@@ -18,7 +18,8 @@ WORKDIR /lab
 COPY --from=build /work/check /work/worker /lab/
 COPY src/*.py /lab/src/
 COPY fixtures/ /lab/fixtures/
-ENV PYTHONDONTWRITEBYTECODE=1
+ARG IMAGE_REPORT_SLOT=2026-01-01T08:00:00Z
+ENV PYTHONDONTWRITEBYTECODE=1 IMAGE_REPORT_SLOT=${IMAGE_REPORT_SLOT}
 COPY --chown=10001:10001 state/README.txt /reports/README.txt
 RUN chown 10001:10001 /reports && chmod 750 /reports
 EXPOSE 8080

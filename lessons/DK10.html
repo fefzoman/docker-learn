@@ -1,18 +1,18 @@
 <p>If replacing the reader loses its report, which owner should keep the bytes? The writable layer belongs to a disposable container. A <strong>named volume</strong> is engine-managed storage with its own lifetime and can outlive that container. A <strong>bind mount</strong> exposes an explicit path on the daemon host; paths from a remote client are not automatically there. A <strong>tmpfs</strong> is a memory-backed mount for scratch data, lost when unmounted (memory accounting and swap policy are separate). Mounting any of these at a path obscures the lower filesystem at that point. A new empty named volume can receive the image directory’s contents on first use; an empty bind mount or tmpfs does not perform that copy-up.</p>
-<p>Our writer owns <code>/reports</code>; the reader mounts the same volume read-only. The writer stores the candidate in a temporary file on the <em>same</em> mounted filesystem, flushes it, and asks the C checker to validate that staged file. Only then does <code>replace</code> atomically switch the directory entry. A reader that already opened the old inode can finish reading the old version; a reader that opens after the switch gets the new version. If duplicate 102 fails validation, the directory entry never changes. Atomic visibility is not a crash-durability guarantee: power-loss durability may require a directory sync and storage guarantees. A last-writer-wins rename is also not coordination between competing producers.</p>
+<p id="@ID@-focus">Our writer owns <code>/reports</code>; the reader mounts the same volume read-only. The writer validates the bounded candidate with the C checker, then writes those exact bytes and their metadata into a temporary file on the <em>same</em> mounted filesystem and flushes it. Only then does <code>replace</code> atomically switch the directory entry. A reader that already opened the old inode can finish reading the old version; a reader that opens after the switch gets the new version. If duplicate 102 fails validation, the directory entry never changes. Atomic visibility is not a crash-durability guarantee: power-loss durability may require a directory sync and storage guarantees. A last-writer-wins rename is also not coordination between competing producers.</p>
 <figure id="DK10-diagram" data-object="topology" data-source="atomic-readers">
 <strong>Two readers can finish with different complete versions</strong>
 <div class="obj-scroll" tabindex="0" role="region" aria-label="Open file and atomic pathname switch">
 <svg class="obj-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 236" role="img" aria-labelledby="d10-title d10-desc">
-<title id="d10-title">Open files across an atomic pathname switch</title><desc id="d10-desc">Before the switch, reader A opens batch.txt and holds the old inode. After validation the pathname switches to the new inode. Reader B opens the new inode; reader A still holds the old one.</desc>
+<title id="d10-title">Open files across an atomic pathname switch</title><desc id="d10-desc">Before the switch, reader A opens batch.report and holds the old inode. After validation the pathname switches to the new inode. Reader B opens the new inode; reader A still holds the old one.</desc>
 <defs><marker id="d10-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>
 <text x="15" y="22">Before replace</text><text x="383" y="22">After replace</text>
-<rect x="15" y="37" width="117" height="39" rx="5"/><text x="30" y="62">batch.txt</text>
+<rect x="15" y="37" width="117" height="39" rx="5"/><text x="30" y="62">batch.report</text>
 <rect x="192" y="37" width="104" height="39" rx="5"/><text x="205" y="62">Old inode</text>
 <path d="M132 57 H189" marker-end="url(#d10-arrow)"/>
 <rect x="15" y="128" width="117" height="39" rx="5"/><text x="30" y="153">Reader A</text>
 <path d="M132 148 H245 V79" marker-end="url(#d10-arrow)"/><text x="144" y="137">open FD</text>
-<rect x="383" y="37" width="117" height="39" rx="5"/><text x="398" y="62">batch.txt</text>
+<rect x="383" y="37" width="117" height="39" rx="5"/><text x="398" y="62">batch.report</text>
 <rect x="549" y="37" width="104" height="39" rx="5"/><text x="560" y="62">New inode</text>
 <path d="M500 57 H546" marker-end="url(#d10-arrow)"/>
 <rect x="383" y="128" width="117" height="39" rx="5"/><text x="399" y="153">Reader B</text>
@@ -23,8 +23,9 @@
 <path d="M335 22 V225" stroke-dasharray="3 6"/>
 </svg></div>
 <p class="vector-hint">Scroll horizontally to see the full figure.</p>
-<figcaption>FD means file descriptor: an open handle to a file, not a fresh pathname lookup. The old inode can remain readable through A’s handle even after <code>batch.txt</code> names the new inode.</figcaption>
+<figcaption>FD means file descriptor: an open handle to a file, not a fresh pathname lookup. The old inode can remain readable through A’s handle even after <code>batch.report</code> names the new inode.</figcaption>
 </figure>
+<p>Mount lookup crosses a mount point before checking the covered directory. A new empty named volume can be populated from the image by Docker; that is not a sync mechanism for later image changes. A bind mount comes from the daemon-visible source, tmpfs lives only for the running mount lifetime, and an upper-layer file survives restart but not removal. Record which file lookup actually crossed the mount.</p>
 <section class="lab" aria-labelledby="@ID@-lab">
 <p class="eyebrow">Hands-on lab</p>
 <h3 id="@ID@-lab">Experiment · Obscure, publish and recreate</h3>

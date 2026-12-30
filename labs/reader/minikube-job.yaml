@@ -23,9 +23,9 @@ spec:
           command: ["sh", "-ec"]
           args:
             - |
-              timeout 25s sh -c 'until python -c "import os, socket; socket.getaddrinfo(os.environ[\"HOST\"], 8080)" 2>/dev/null; do sleep 1; done' ||
-                { echo "Service DNS did not become reachable" >&2; exit 2; }
-              exec python src/verify.py
+              timeout 25s sh -c 'until python -c "import os, http.client as h; c=h.HTTPConnection(os.environ[\"HOST\"],8080,timeout=2); c.request(\"GET\",\"/health\"); assert c.getresponse().status == 200" 2>/dev/null; do sleep 1; done' ||
+                { echo "Service health endpoint did not become reachable from the Job" >&2; exit 2; }
+              exec python src/verify.py --expect inventory 2026-01-01T08:10:00Z --observe-at 2026-01-01T08:19:59Z
           resources:
             limits: {cpu: 250m, memory: 64Mi}
           securityContext:

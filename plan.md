@@ -1,109 +1,89 @@
-# Implementation and acceptance ledger
+# Docker course upgrade ledger
 
-**Baseline.** Senior data/platform engineer: Bash, Python, SQL and operations
-experience; no Docker concepts assumed. Source of truth: the original
-[CURRICULUM.md](CURRICULUM.md) IDs, titles, outcomes and week markers. No
-preexisting lesson UI; preserved the checker and reader contract.
-Orientation is DK01 → DK04 preview → DK02, then ID order. The intensive week
-index is a selection, not an alternative dependency order.
+Scope: original outcomes and week markers in [CURRICULUM.md](CURRICULUM.md).
+Start DK01 → DK04 → DK02 → DK03. Full continues through DK09; Intensive skips
+DK09 and preserves the order within each week. The week index identifies the
+short reading, experiment, stop and evidence for weeks 1, 2, 3, 4, 5, 7 and 8
+of the wider 12-week program. Weeks 6 and 9–12 have no assigned Docker work.
 
-**Acceptance.** Authored and re-reviewed in dependency order. “Live” refers to
-an executed local experiment, not a learner's self-reported status. Exact next
-learner action appears below. See evidence and limitations after the table.
-
-| ID | Week | Prerequisites / first use | Evidence and representation | Acceptance | Next learner action |
+| ID | Mechanism | Authored path | Changed case | Reusable evidence | Upgrade verification |
 |---|---|---|---|---|---|
-| DK01 | 1 | Bash, local Engine; introduces daemon boundary | Topology; Darwin/ARM64 → Linux/ARM64, bad endpoint then restored | Reviewed; live | Run host check; do DK04 preview |
-| DK02 | 1 | DK01 + DK04 preview; introduces task chain | Image defaults vs argv, created/running PID, failed exec then recovery | Reviewed; live client evidence | Compare config and explain the shim |
-| DK03 | 1 | DK02; introduces namespaces/cgroups | Same-kernel PID, mount and network token comparison | Reviewed; live | Record repeated exec vs second container |
-| DK04 | 1 | DK01; introduces object vs process lifetime | Lifecycle matrix; absent image then exits 7 → 0 | Reviewed; live | Return to DK02 or proceed to DK05 |
-| DK05 | 1 | DK03–04; introduces snapshots/context | History, diff, restart retains file, recreation loses it | Reviewed; live | Recreate and identify where bytes lived |
-| DK06 | 1 | DK05, C stdin | C17 checker I/O 2, duplicate 1, good 0; UID/workdir/command | Reviewed; live and local | Run all three checker inputs |
-| DK07 | 2 | DK06, BuildKit; introduces cache graphs | Unchanged excluded file, invalidated source, reused dependency and cache marker | Reviewed; live | Reorder the COPY and predict reruns |
-| DK08 | 2 | DK06–07; introduces loader closure | ELF interpreter, smaller runtime, scratch loader failure and static recovery | Reviewed; live | Explain ENOENT for an existing file |
-| DK09 | + | DK08; introduces indexes and ABI | Registry index, no Windows child, native aarch64 and emulated x86_64 | Reviewed; live on ARM64 | Explain platform selection vs libc |
-| DK10 | 2 | DK05–06; introduces independent storage lifetime | Mount obscures file; atomic FD diagram and last-good volume after recreation | Reviewed; live and local | Reject a duplicate without changing visible bytes |
-| DK11 | 2 | DK10; introduces UID/GID check | Host/guest numeric owners, EACCES vs EROFS, non-root allowed path | Reviewed; live | Explain why owner cannot write read-only mount |
-| DK12 | 3 | DK03–04, DK06; introduces TERM/grace/reap | Direct drain, shell and zero-deadline kills, init recovery | Reviewed; live | Predict seven-second unit under five-second grace |
-| DK13 | 3 | DK03, DK12; introduces controller evidence | CPU throttling, PID refusal, memory-only recovery, 137 with/without OOM | Reviewed; live | Attribute two identical exit numbers |
-| DK14 | 4 | DK03, DK06; introduces project DNS and bridge | Namespace topology; DNS succeeds, loopback refuses, name succeeds | Reviewed; live | Trace both socket destinations |
-| DK15 | 4 | DK14; introduces bind vs publish | Valid DNS, refused listener, wildcard recovery, loopback host publish | Reviewed; live | Separate internal and external ports |
-| DK16 | 4 | DK10, DK14–15; introduces resolved desired state | Compose validation, realized network/mounts and bounded job | Reviewed; live | Compare rendered vs realized config |
-| DK17 | 4 | DK16; introduces independent freshness and idempotency | Verifier 0/1/0/2/0; separate SQL 10/55; 21 vs 22 arithmetic | Reviewed; live Compose + local SQL; freshness design only | Classify deadline misses independently |
-| DK18 | 5 | DK12–17; maps evidence to orchestration | Compose logs/inspect/events/stats/top; isolated Kubernetes Job and identity | Reviewed; live Job | Collect first failing boundary and recovered result |
-| DK19 | 7 | DK09, DK17–18; introduces offline artifact handoff | Changed receipt rejected before import; retained archive and image ID | Reviewed; local handoff, hosted runner not exercised | Reject corruption and verify retained candidate |
-| DK20 | 8 | DK11, DK19; introduces runtime controls and artifact policy | Effective capabilities, no-new-privileges, denied/allowed writes, SPDX inventory | Reviewed; live runtime and inventory; scan example synthetic | Assemble capstone, list missing release evidence |
+| DK01 | Client, daemon and Linux VM | `lessons/DK01.html` | Mac observes forwarding, not guest PIDs | Context, platform pairs, guest PID | Site; integration orientation |
+| DK02 | API, task, shim and OCI launch | `lessons/DK02.html` | Created PID 0 versus running task | Image defaults, override, host PID | Site; existing experiment retained |
+| DK03 | PID, mount, network and credential views | `lessons/DK03.html` | New container need not mean new user namespace | Namespace tokens and UID map | Site; focused live probe |
+| DK04 | Object and process lifetimes | `lessons/DK04.html` | Same name after restart versus recreation | ID, PID, exit and marker | Site; integration orientation |
+| DK05 | Lookup, copy-up and deletion | `lessons/DK05.html` | Edit then hide an inherited file | Writable diff and original after recreate | Site; focused live experiment |
+| DK06 | Build graph and launch defaults | `lessons/DK06.html`, `labs/reader/Dockerfile` | Image ENV versus Compose environment | Byte contract and process argv | C tests, BuildKit check; record anchor checked |
+| DK07 | Cache keys and mutable inputs | `lessons/DK07.html` | Upstream v2 while cached RUN still returns v1 | Cache trace and independent dependency version | Site; added stale dependency trace is a desk exercise |
+| DK08 | ELF loader and library closure | `lessons/DK08.html` | Present binary, missing interpreter | Program header and static control | Site; focused live experiment |
+| DK09 | Platform selection and ABI | `lessons/DK09.html` | Compare index/ISA/loader failures | Selected child and ELF target | Site and Full/Intensive browser test; foreign ISA not rerun |
+| DK10 | Mount masking and atomic generation | `lessons/DK10.html`, `labs/reader/src/publish.py` | Old handle retains matching old metadata and body | Volume, inode-view trace, valid bytes | Local generation test and Compose suite |
+| DK11 | Numeric identity and open checks | `lessons/DK11.html` | Same group cannot read a 0600 foreign-owner file | Numeric IDs, modes and mount flags | Site and Compose hardened-reader checks |
+| DK12 | Signal and child ownership | `lessons/DK12.html`, `labs/reader/runtime.sh` | TERM/drain versus grace expiry | Child reap, commit and exit trace | Site, Linux anchor and integration signals |
+| DK13 | Resource policy and accounting | `lessons/DK13.html`, `labs/reader/runtime.sh` | Same exit 137, distinct causes | CPU, memory and OOM event deltas | Site and integration resource limits |
+| DK14 | Service DNS, bridge and socket | `lessons/DK14.html` | Reader name versus verifier loopback | DNS answer and socket destination | Site and Compose peer reachability |
+| DK15 | Bind address versus publication | `lessons/DK15.html` | Self health succeeds while peer is refused | Three client paths and port mapping | Site and Compose bind failure/recovery |
+| DK16 | Compose startup conditions | `lessons/DK16.html`, `labs/reader/compose.yaml` | Startup gate is not later supervision | Resolved config and one-shot exit | Compose config and integration |
+| DK17 | Bytes versus keyed visibility | `lessons/DK17.html`, `labs/reader/src/verify.py` | Old key, source mismatch, duplicate, +599/+600 | 0/1/0/2/0, JSON receipt, SQL 10/55 | Fake clock, corruption/transport controls, Compose; OBS17 anchor |
+| DK18 | First failed boundary | `lessons/DK18.html`, `labs/reader/investigate.sh` | Unseen stale volume versus stale image | Socket, process, settings, mount, image | Site and full live stale-image capstone |
+| DK19 | Config, manifest, platform and archive | `lessons/DK19.html`, `labs/reader/handoff.sh` | Keep tested archive, reject changed receipt | Config ID, selected platform, checksums, rollback | Site, CI05–06 anchors and local checked archive import |
+| DK20 | Runtime restrictions versus trust evidence | `lessons/DK20.html`, `labs/reader/minikube.sh` | Revert configuration, not a healthy image | Running image, restored configuration, Job receipt | Site, CI16 anchor, Compose and live Job rollback |
 
-## Review and verification
+## Verification and limits
 
-- Learner review repaired the original missing explanation chain: observed
-  process → request and task ownership → kernel views → artifact → state →
-  signals/limits → socket → independent verification → release identity.
-  Key negative controls distinguish CLI exit from process exit (DK04), same
-  image from same state (DK05/DK10), same status from same cause (DK13/DK17),
-  and matching checksum from authenticated provenance (DK19/DK20).
-- Visual review inventory: DK01 ownership, DK10 open-file continuity, DK14
-  separate network views use SVG. DK04 lifecycle alternatives, DK18 evidence
-  mapping and capstone use tables. DK13 quota and DK17/DK19 fixed changes use
-  worked numbers or named state transitions; editable inputs are not needed
-  to see the boundary. For other lessons paired commands and outcomes show
-  the relevant state changes without a duplicate illustration.
-- References inspected locally: Linux processes and theme at `ca536db`,
-  `../C-lern` records at `551fb65`, Kubernetes node/runtime at `e65ac7f`,
-  SRE shell and browser progress. Side-by-side anchors were checked where
-  present; remote commit/anchor availability was not verified, so there are
-  no speculative pinned GitHub fallbacks. Local explanations and fixtures
-  stand alone.
-- Environment: Docker Engine 29.1.3 / Desktop 4.56.0, Compose
-  5.0.0-desktop.1, Buildx 0.30.1-desktop.1, Minikube 1.38.1 on Darwin ARM64,
-  Linux ARM64 with cgroup v2, Kubernetes v1.35.1/containerd 2.2.1, Python
-  3.13.18, Apple clang 21, Node 22.24.0 and Chrome 159.0.8154.113. The image bases' pinned
-  indexes include arm64 and amd64; native amd64/hosted CI was not run.
-- Browser checks exercised HTML rendering, accessibility smoke checks, themes,
-  chapter navigation, resume, week filter and JSON backup import/export and
-  rejection at 1440 px and 390 px. Figure previews used installed Chrome with
-  the course stylesheet. Full manual keyboard/screen reader traversal and
-  browser storage-denial behavior were not run end to end.
-- Scope boundaries: no real delivery scheduler, independent production
-  freshness observer, hosted CI run, live vulnerability scan, signature
-  policy execution or production deployment. Verification uses synthetic data
-  and local resources. The Docker driver bootstraps a privileged node; course
-  workload containers are not privileged. An earlier default-network
-  Minikube attempt timed out; its profile was cleaned. Forcing a
-  pre-created Docker bridge also reproduced the DNS failure in this
-  environment, so the runner leaves bridge setup to the Docker driver.
+Docker Desktop on Darwin ARM64 (Linux aarch64 daemon), Compose 5.0.0,
+Buildx 0.30.1 and Minikube 1.38.1. The upgrade does not claim to establish
+a production scheduler, clock synchronization, continuous observations,
+a registry publish, a hosted CI execution, a live vulnerability scan or
+signature-policy enforcement. Local docker-save archives can have no
+registry manifest reference. Keep unknowns explicit.
 
-### Completed checks
+The Linux, Kubernetes, OBS17 and CI05/06/16 anchors were checked against
+the installed siblings. The installed C checkout has a legacy name;
+lesson 29's exact record anchors were read there and the generator test
+uses a temporary standard `c-learn` layout. The missing-sibling case
+also passes; the site never reads sibling files at build time.
 
-- `make verify`: 20 module/navigation contracts, local links and fragments,
-  shell syntax, C17 checker, atomic replacement, loopback HTTP and SQL replay.
-  A temporary copy of the good fixture changed to a duplicate made the
-  relevant test fail; the repository fixture was untouched. Duplicate
-  fragment and missing target controls failed as expected.
-- `make docker-validate`: Compose config resolved; BuildKit Dockerfile check
-  found no warnings. `make integration`: orientation, Compose 0/1/0/2/0 and
-  specific failure causes, persistent report, runtime drain and cgroup
-  limits. A focused negative check also rejected a matching message with the
-  wrong status, and a matching status with the wrong message.
-- Lesson-specific live runs covered DK01–DK11 and DK14–DK15. The DK18
-  Compose trace and DK19 local archive/tamper/rollback path passed.
-  DK20 produced a local SPDX 2.3 inventory via Scout 1.19.0. The CVE
-  receipt is a fixture, not a scan result.
-- HTML composition checks passed for 23 registered objects and 3 accessible
-  SVGs. Chrome ran 196 checks, including five custom cases at both widths,
-  with no failures. `node --check assets/course.js` passed.
-- `make minikube`: final Job returned HTTP 200 and `complete`; both Pod
-  image IDs matched the archive and node config ID. Earlier attempts hit
-  DNS startup errors. The runner waits for CoreDNS and the Job allows up
-  to 25 seconds for DNS from its own Pod before running the verifier once.
-  The runner prints Pod state, Job logs and events on failure. The passing
-  run still warned about a taken Docker subnet and kubectl version skew.
+Passed: `python3 tools/build_site.py`, `make verify`,
+`node --check assets/course.js`, `node tools/test_browser.mjs`,
+and `make docker-validate`. Chrome exercised file URLs at 1440 and 390 px,
+Week 2 Resume after reload, full-route DK09, mobile keyboard disclosure,
+themes and older notebook backup import/export. This was not a full
+assistive-technology audit.
 
-### Fieldnotes visual alignment
+Live checks on the same upgrade: `make integration` passed orientation,
+the Compose 0/1/0/2/0 sequence, stale-volume old-key versus valid-byte
+controls, denied-write recovery, signal/drain and CPU/PID/OOM comparisons.
+Focused DK03/DK05/DK08 runs confirmed single-path BusyBox namespace
+inspection, inherited-file C→D→original visibility, and the actual ARM64
+ELF interpreter/libc dependencies. A duplicate substituted into a temporary
+copy of the valid fixture failed with duplicate 102 and missing 103. A changed
+archive receipt failed before Docker import. Neither negative control modified
+the original fixture or artifact.
 
-Reused the shared design stylesheet bundled with `html-compose`, matching
-the Linux, C and Kubernetes references. Checked the header, numbered contents,
-serif headings, terminal blocks, tables, three diagrams and lab panels
-at desktop and phone widths. Chapter anchors, progress storage and backups
-retain their contracts. This pass changes presentation, not the live labs.
-`make verify`, the HTML/SVG checks and all 214 Chrome checks passed.
+`make minikube` passed on the corrected single-replica Recreate rollout:
+the first Job returned HTTP 200 and `corrupt_bytes`, rollback restored
+`REPORT=good`, and the second Job returned `delivered`. Both Pod image
+IDs matched the config digest extracted from the archive; the Engine
+index ID was different. Earlier runs exposed that identifier mismatch
+and a failed immediate recovery under a rolling deployment. The passing
+run still warned about a Docker subnet conflict and local kubectl version
+skew. The archive also imported into the local CI consumer and passed its
+Compose checks without rebuilding the candidate.
+
+The final integration run also published 08:10 over the stale volume,
+observed `delivered` at fixture time 08:19:59 and confirmed the same
+reader container ID. A capstone retry caught a Service connection
+refusal after Deployment readiness; the Job now waits on peer HTTP
+health (not only DNS) before running the verifier once. That gate stays
+independent of the content and key tests.
+
+The final `bash labs/reader/investigate.sh "$PWD/incident-$$-$RANDOM"`
+run passed with the stale-image variant. The exported receipts were
+`old_key` → Compose `delivered` → Minikube `delivered`. The deliberate
+Minikube duplicate returned `corrupt_bytes`, and reader/verifier Pod
+identities both matched the archived config after rollback. The runner
+removed the lab resources and retained the archive/checksums and
+Compose/Minikube evidence. The stale-volume variant was proved with
+the deterministic integration control, not selected by this randomized
+end-to-end run.

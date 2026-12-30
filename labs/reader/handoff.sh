@@ -9,7 +9,11 @@ case "$1" in
         mkdir "$dir"
         image="dk-handoff-$$-$RANDOM:lab"
         trap 'docker image rm "$image" >/dev/null 2>&1 || true' EXIT
-        docker build -t "$image" "$here"
+        if [[ -n ${LAB_IMAGE:-} ]]; then
+            docker tag "$LAB_IMAGE" "$image"
+        else
+            docker build -t "$image" "$here"
+        fi
         docker image inspect "$image" --format '{{.Id}} {{.Os}}/{{.Architecture}}' > "$dir/identity"
         printf '%s\n' "$image" >> "$dir/identity"
         docker save -o "$dir/image.tar" "$image"

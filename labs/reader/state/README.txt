@@ -1,1 +1,1 @@
-Unpublished volume. Only batch.txt is served.
+Unpublished volume. The publisher sets body and metadata together in batch.report.
